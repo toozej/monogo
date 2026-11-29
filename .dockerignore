@@ -21,3 +21,6 @@ docker-compose.yml
 *.sigstore.json
 apps/*/auth
 apps/*/data
+**/.env
+**/.sports2messenger
+**/sports2messenger.yaml

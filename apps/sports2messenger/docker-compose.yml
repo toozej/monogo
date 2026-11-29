@@ -1,0 +1,35 @@
+---
+services:
+  sports2messenger:
+    container_name: sports2messenger
+    image: toozej/sports2messenger:latest
+    restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    healthcheck:
+      test: ["CMD", "/go/bin/sports2messenger", "version"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3
+    environment:
+      SPORTS2MESSENGER_CONFIG: "/config/sports2messenger.yaml"
+      SPORTS2MESSENGER_STATE_DIR: "/data"
+    env_file:
+      - .env
+    volumes:
+      - "./sports2messenger.yaml:/config/sports2messenger.yaml:ro"
+      - "./.sports2messenger:/data"
+    labels:
+      - "traefik.enable=false"
+      # labels below for publishing as web service
+      # - "traefik.docker.network=traefik"
+      # - "traefik.http.routers.sports2messenger.rule=Host(`sports2messenger.test`)"
+      # - "traefik.http.routers.sports2messenger.middlewares=http-redirect-https@file,headers@file"
+      # - "traefik.http.routers.sports2messenger-secure.entrypoints=https"
+      # - "traefik.http.routers.sports2messenger-secure.rule=Host(`sports2messenger.test`)"
+      # - "traefik.http.routers.sports2messenger-secure.middlewares=headers@file"
+      # - "traefik.http.routers.sports2messenger-secure.tls=true"
+    # networks:
+      # - traefik

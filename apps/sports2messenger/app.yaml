@@ -1,0 +1,32 @@
+---
+name: sports2messenger
+binary: sports2messenger
+path: apps/sports2messenger
+mainPath: apps/sports2messenger
+description: "Send sports scores and game updates to subscribed users"
+shortDescription: "Sports score notifications"
+goImage: golang:1.27.4-trixie
+distrolessImage: gcr.io/distroless/static-debian13:nonroot
+distrolessOnly: true
+# cgoEnabled defaults to false. When true, builds use CGO_ENABLED=1, the runtime
+# image becomes glibc-capable (debian:trixie-slim / distroless base-debian), and
+# GoReleaser is trimmed to the native linux/amd64 platform.
+cgoEnabled: false
+# runtimeImage (optional) overrides the runtime base for the non-distroless
+# Dockerfile. Defaults to "scratch", or "debian:trixie-slim" when cgoEnabled is true.
+# runtimeImage: debian:trixie-slim
+# port (optional) is EXPOSEd in the generated Dockerfiles when set.
+# port: 8081
+runtimeEnv:
+  SPORTS2MESSENGER_STATE_DIR: /data
+writableDirs:
+  - /data
+compose:
+  envFile:
+    - .env
+  environment:
+    SPORTS2MESSENGER_CONFIG: /config/sports2messenger.yaml
+    SPORTS2MESSENGER_STATE_DIR: /data
+  volumes:
+    - "./sports2messenger.yaml:/config/sports2messenger.yaml:ro"
+    - "./.sports2messenger:/data"

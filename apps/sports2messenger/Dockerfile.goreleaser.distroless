@@ -1,0 +1,22 @@
+# Directory metadata is architecture-independent; keep this RUN on the native
+# builder so multi-platform image assembly does not require QEMU/binfmt.
+FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie AS filesystem
+RUN mkdir -p /container-root/data && \
+    chown -R 65532:65532 /container-root
+# runtime image including CA certs and tzdata
+FROM gcr.io/distroless/static-debian13:nonroot
+ENV SPORTS2MESSENGER_STATE_DIR="/data"
+# Copy our static executable.
+ARG TARGETPLATFORM
+COPY $TARGETPLATFORM/sports2messenger /go/bin/sports2messenger
+# Include the project license in the runtime image.
+COPY LICENSE /usr/share/doc/sports2messenger/copyright
+COPY --from=filesystem --chown=65532:65532 /container-root/data /data
+# Expose port for publishing as web service
+# EXPOSE 8081
+# Verify that the application binary can start without requiring a shell or
+# additional utilities in the minimal runtime image.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+    CMD ["/go/bin/sports2messenger", "version"]
+# Run the binary.
+ENTRYPOINT ["/go/bin/sports2messenger"]

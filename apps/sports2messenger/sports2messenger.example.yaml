@@ -1,0 +1,57 @@
+---
+poll_interval: 1m
+state_dir: .sports2messenger
+
+endpoints:
+  alex-whatsapp:
+    type: whatsapp
+    recipient: "+12065550100"
+  alex-gotify:
+    type: gotify
+    recipient: "https://gotify.example.org"
+    token_env: GOTIFY_APP_TOKEN
+  alex-telegram:
+    type: telegram
+    recipient: "-1001234567890"
+    token_env: TELEGRAM_BOT_TOKEN
+  sam-discord:
+    type: discord
+    recipient: "123456789012345678"
+    token_env: DISCORD_BOT_TOKEN
+
+# Edit each user's digest_leagues for daily summaries and live for alerts.
+# Use sport/league values. Browse the ESPN league catalog to find slugs.
+# Soccer catalog: https://sports.core.api.espn.com/v2/sports/soccer/leagues?limit=1000
+# Copy team IDs, abbreviations, or names from the league's Teams page or API.
+# NHL team list: https://site.api.espn.com/apis/site/v2/sports/hockey/nhl/teams
+# Copy game IDs from /gameId/ in ESPN game URLs or events[].id in the scoreboard API.
+# EPL scoreboard: https://site.api.espn.com/apis/site/v2/sports/soccer/eng.1/scoreboard
+# Quote numeric IDs. See README.md#find-leagues-teams-and-games-on-espn.
+# For MLS, use league: soccer/usa.1. Use teams: ["9726"] for Seattle Sounders FC.
+# MLS team list: https://site.api.espn.com/apis/site/v2/sports/soccer/usa.1/teams
+# See README.md#soccer-league-and-team-examples for the lookup commands.
+users:
+  - id: alex
+    endpoints: [alex-whatsapp, alex-gotify, alex-telegram]
+    timezone: America/Los_Angeles
+    digest_time: "07:00"
+    digest_leagues: [hockey/nhl, soccer/eng.1, football/college-football]
+    live:
+      - league: hockey/nhl
+        teams: [SEA]
+        events: [start, period_end, final, goal]
+      - league: soccer/eng.1
+        # Replace this example game ID with the ID of the match to follow.
+        games: ["740908"]
+        events: [start, final, goal]
+      - league: football/college-football
+        teams: ["68"] # Boise State Broncos
+        events: [start, period_end, final]
+
+  - id: sam
+    endpoints: [sam-discord]
+    timezone: Europe/London
+    digest_leagues: [basketball/nba]
+    live:
+      - league: basketball/nba
+        events: [final]
