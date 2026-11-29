@@ -107,6 +107,8 @@ DIST_DIR ?= $(CURDIR)/dist/$(APP)
 
 COSIGN_IDENTITY_REGEXP := '^https://github.com/toozej/monogo/.github/workflows/(release|weekly-docker-refresh).yaml@refs/(tags/.*|heads/main)$$'
 COSIGN_OIDC_ISSUER := 'https://token.actions.githubusercontent.com'
+# Seconds to wait between attempts when Cosign exits with code 10 (no signatures found).
+COSIGN_VERIFY_RETRY_DELAYS ?=
 
 .PHONY: all list-apps app-list import new-app delete-app migrate-internal-package app-check common-generate app-generate swagger-generate generate generate-all app-templates-check templates-check vet test build release release-all delete-release re-release verify verify-checksums verify-docker verify-docker-all-registries run up down docker-vet docker-test docker-build distroless-build distroless-run install local local-all local-update-deps local-vet local-vendor local-test local-cover local-build local-wasm-build wasm-build-all local-run local-kill local-iterate release-test local-install docker-login go-tools-install binary-tools-install binary-tools-update release-tools-install docker-refresh-tools-install ci-release ci-docker-refresh system-tools-install pre-commit-tools-install pre-commit-install pre-commit-update pre-commit-run pre-commit pre-reqs licenses licenses-all update-golang-version upload-secrets-to-gh upload-secrets-envfile-to-1pass docs diagrams mutation-test test-changed watch-test profile-cpu profile-mem profile-all benchmark demo clean clean-all help
 .PHONY: common-generate-no-prereqs app-generate-no-prereqs swagger-generate-no-prereqs generate-no-prereqs generate-all-no-prereqs app-templates-check-no-generate docker-vet-no-generate docker-test-no-generate docker-build-no-generate release-test-no-generate local-no-prereqs local-vet-no-prereqs ci-docker-refresh-no-prereqs pre-commit-install-no-prereqs pre-commit-run-no-generate licenses-no-prereqs licenses-all-no-prereqs
@@ -299,10 +301,19 @@ release-all: ## Release all apps with previous releases using TYPE=<major|minor|
 	fi
 
 verify: app-check cosign-install ## Verify APP Docker image with Cosign (keyless)
-	cosign verify \
-		--certificate-identity-regexp $(COSIGN_IDENTITY_REGEXP) \
-		--certificate-oidc-issuer $(COSIGN_OIDC_ISSUER) \
-		$(IMAGE_REGISTRY)$(IMAGE_AUTHOR)/$(IMAGE_NAME):$(IMAGE_TAG)
+	@set -- $(COSIGN_VERIFY_RETRY_DELAYS); \
+	image="$(IMAGE_REGISTRY)$(IMAGE_AUTHOR)/$(IMAGE_NAME):$(IMAGE_TAG)"; \
+	while :; do \
+		status=0; \
+		cosign verify \
+			--certificate-identity-regexp $(COSIGN_IDENTITY_REGEXP) \
+			--certificate-oidc-issuer $(COSIGN_OIDC_ISSUER) \
+			"$$image" || status=$$?; \
+		if [ "$$status" -ne 10 ] || [ "$$#" -eq 0 ]; then exit "$$status"; fi; \
+		printf 'Cosign found no signatures for %s. Retry in %s seconds.\n' "$$image" "$$1" >&2; \
+		sleep "$$1" || exit $$?; \
+		shift; \
+	done
 
 verify-checksums: app-check cosign-install ## Verify APP release checksums with Cosign (keyless)
 	cosign verify-blob \
