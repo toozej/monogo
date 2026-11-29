@@ -74,10 +74,27 @@ case "${checker}" in
 			fi
 		done
 		make --no-print-directory lychee-install TOOLS_BIN="${TOOLS_BIN}"
+		if [[ "${TOOLS_BIN}" != /* ]]; then
+			TOOLS_BIN="${ROOT}/${TOOLS_BIN}"
+		fi
+		for index in "${!files[@]}"; do
+			if [[ "${files[index]}" == ./* ]]; then
+				files[index]="${ROOT}/${files[index]#./}"
+			fi
+		done
+
+		# Lychee writes .lycheecache in its working directory.
+		# Reuse successful requests only during this check.
+		cache_dir="$(mktemp -d)"
+		trap 'rm -rf -- "${cache_dir}"' EXIT
+		if [[ -e "${ROOT}/.lycheeignore" ]]; then
+			ln -s "${ROOT}/.lycheeignore" "${cache_dir}/.lycheeignore"
+		fi
 		attempt=0
 		while true; do
 			# Two verbosity flags show successful links and their redirect chains.
-			if "${TOOLS_BIN}/lychee" -v -v --config "${ROOT}/.lychee.toml" "${files[@]}"; then
+			if (cd -- "${cache_dir}" && "${TOOLS_BIN}/lychee" -v -v --cache \
+				--config "${ROOT}/.lychee.toml" "${files[@]}"); then
 				exit 0
 			else
 				status=$?

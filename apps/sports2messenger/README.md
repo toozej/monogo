@@ -1,5 +1,12 @@
 # sports2messenger
 
+![GitHub go.mod Go version](https://img.shields.io/github/go-mod/go-version/toozej/monogo)
+![GitHub Actions CI Workflow Status](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml)
+![Docker Pulls](https://img.shields.io/docker/pulls/toozej/sports2messenger)
+![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/toozej/monogo/total)
+
+<img src="img/avatar.png" alt="sports2messenger avatar" style="background-color: #FFFFFF;" />
+
 Send sports scores to the apps you can use on a trip. Run
 sports2messenger on a computer with internet access, such as a home server.
 Your phone only needs a connection that lets the app receive text.

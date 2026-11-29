@@ -6,6 +6,7 @@ max_concurrency = 8
 host_concurrency = 2
 host_request_interval = "100ms"
 no_progress = true
+# The shared script enables a temporary cache for retries.
 cache = false
 
 # Local server examples require services that do not run in documentation CI.
