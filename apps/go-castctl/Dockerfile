@@ -1,5 +1,5 @@
 # setup project and deps
-FROM golang:1.27.4-trixie AS init
+FROM golang:1.27.5-trixie AS init
 
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
 
@@ -44,7 +44,7 @@ RUN mkdir -p /container-root/tmp && \
 
 # runtime image
 # Rebuild Castor v2.5.0 with the fix for CVE-2026-78661.
-FROM golang:1.27.4-trixie AS castor-build
+FROM golang:1.27.5-trixie AS castor-build
 RUN apt-get update && \
     apt-get install -y --no-install-recommends cmake && \
     rm -rf /var/lib/apt/lists/*
