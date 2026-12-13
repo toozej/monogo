@@ -231,11 +231,18 @@ jobs:
     name: trivy-scan-image
     needs: goreleaser
     runs-on: ubuntu-latest
+    env:
+      IMAGE_REPO: ghcr.io/toozej/${{ needs.goreleaser.outputs.image }}
+      IMAGE_VERSION: ${{ needs.goreleaser.outputs.version_tag }}
+    strategy:
+      fail-fast: false
+      matrix:
+        suffix: ['', '-distroless']
     steps:
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@master # noopengrep: yaml.github-actions.security.third-party-action-not-pinned-to-commit-sha.third-party-action-not-pinned-to-commit-sha, yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag
         with:
-          image-ref: ghcr.io/toozej/${{ needs.goreleaser.outputs.image }}:latest
+          image-ref: ${{ env.IMAGE_REPO }}:${{ env.IMAGE_VERSION }}${{ matrix.suffix }}
           format: 'table'
           exit-code: '1'
           ignore-unfixed: true
