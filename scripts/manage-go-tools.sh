@@ -11,6 +11,25 @@ usage() {
 	exit 2
 }
 
+# Retry Go network operations without weakening checksum verification. Keep
+# failed attempts' stdout out of successful JSON responses from go list.
+retry_go() {
+	local attempt status output
+	for attempt in 1 2 3; do
+		if output="$(go "$@")"; then
+			printf '%s\n' "${output}"
+			return 0
+		else
+			status=$?
+		fi
+		if (( attempt < 3 )); then
+			echo "Go $1 failed (attempt ${attempt}/3); retrying in $((attempt * 5)) seconds..." >&2
+			sleep "$((attempt * 5))"
+		fi
+	done
+	return "${status}"
+}
+
 require_tool() {
 	local requested="$1"
 	if ! awk -F '\t' -v name="${requested}" '$1 == name { found = 1 } END { exit !found }' "${MANIFEST}"; then
@@ -60,7 +79,7 @@ install_tools() {
 		fi
 
 		echo "Installing ${name} (${package}@${version})"
-		GOBIN="${TOOLS_BIN}" go install "${package}@${version}"
+		GOBIN="${TOOLS_BIN}" retry_go install "${package}@${version}"
 		mkdir -p "${TOOLS_BIN}/.stamps"
 		printf '%s\n' "${stamp_contents}" >"${stamp}"
 	done <"${MANIFEST}"
@@ -80,7 +99,7 @@ update_tools() {
 
 		# `-mod=mod` so the network `@latest` query still works when a vendor/
 		# directory is present (Go otherwise defaults to -mod=vendor and refuses).
-		latest_info="$(go list -mod=mod -m -json "${module}@latest")"
+		latest_info="$(retry_go list -mod=mod -m -json "${module}@latest")"
 		latest="$(jq -r '.Version // empty' <<<"${latest_info}")"
 		if [[ -z "${latest}" ]]; then
 			echo "could not resolve latest version for ${module}" >&2
@@ -90,7 +109,7 @@ update_tools() {
 		# Keep that commit until a release is published after it.
 		if [[ "${latest}" != "${version}" && "${version}" == *-* ]]; then
 			latest_time="$(jq -r '.Time // empty' <<<"${latest_info}")"
-			current_time="$(go list -mod=mod -m -json "${module}@${version}" | jq -r '.Time // empty')"
+			current_time="$(retry_go list -mod=mod -m -json "${module}@${version}" | jq -r '.Time // empty')"
 			if [[ -n "${current_time}" && -n "${latest_time}" && "${current_time}" > "${latest_time}" ]]; then
 				echo "Keeping ${name}: ${version} is newer than ${latest}"
 				latest="${version}"

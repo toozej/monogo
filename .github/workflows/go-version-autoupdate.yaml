@@ -71,10 +71,22 @@ jobs:
         run: make generate-all
 
       - name: Update pinned tools and pre-commit hooks
-        id: tools
+        id: tool-pins
         if: steps.version.outputs.update == 'true'
         continue-on-error: true
-        run: make pre-commit-update
+        run: make pre-commit-update-pins
+
+      - name: Install updated pinned tools
+        id: tool-install
+        if: steps.tool-pins.outcome == 'success'
+        continue-on-error: true
+        run: make pre-commit-update-install
+
+      - name: Validate updated tools and app configs
+        id: tool-validation
+        if: steps.tool-install.outcome == 'success'
+        continue-on-error: true
+        run: make pre-commit-update-validate
 
       # An App token makes pushes to the update PR trigger the normal CI workflow.
       - name: Generate GitHub App token
@@ -82,7 +94,7 @@ jobs:
         if: steps.version.outputs.update == 'true'
         uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         with:
-          app-id: ${{ secrets.AUTOUPDATE_APP_ID }}
+          client-id: ${{ vars.AUTOUPDATE_APP_CLIENT_ID || secrets.AUTOUPDATE_APP_ID }}
           private-key: ${{ secrets.AUTOUPDATE_APP_PRIVATE_KEY }}
           # Explicit permissions replace the installation's default permissions.
           permission-contents: write
@@ -110,7 +122,7 @@ jobs:
             Upgrade Go from ${{ steps.version.outputs.current }} to ${{ steps.version.outputs.latest }}.
 
             The workflow updated Go dependencies and pinned tools before opening this PR.
-            Update results: dependencies `${{ steps.dependencies.outcome }}`, app configs `${{ steps.configs.outcome }}`, tools `${{ steps.tools.outcome }}`.
+            Update results: dependencies `${{ steps.dependencies.outcome }}`, app configs `${{ steps.configs.outcome }}`, tool pins `${{ steps.tool-pins.outcome }}`, tool installation `${{ steps.tool-install.outcome }}`, tool validation `${{ steps.tool-validation.outcome }}`.
             CI checks the complete change.
           branch: chore/go-version-autoupdate
           delete-branch: true

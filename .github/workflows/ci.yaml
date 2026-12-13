@@ -54,11 +54,21 @@ jobs:
         run: make pre-commit-tools-install
       - name: Generate all app configs
         run: make generate-all
-      - name: Run pre-commit and vulnerability checks
+      - name: Verify generated configs and Go module metadata
+        run: |
+          git diff --exit-code
+          go mod verify
+          go mod tidy -diff
+      - name: Test Go tool retry behavior
+        run: make go-tools-test
+      - name: Run pre-commit hooks
         # Dedicated steps below report documentation findings separately.
         env:
           SKIP: vale,lychee
-        run: make pre-commit-run-no-generate
+        run: make pre-commit-hooks-no-generate
+      - name: Run govulncheck
+        if: ${{ !cancelled() }}
+        run: make govulncheck
       - name: Check Markdown prose with Vale
         if: ${{ !cancelled() }}
         run: make vale
@@ -130,6 +140,10 @@ jobs:
         # than every push/PR to keep routine CI fast.
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: make mutation-test APP=${{ matrix.app }}
+      - name: Smoke-test pinned mutation tooling
+        if: github.event_name == 'pull_request' && matrix.app == 'golang-starter'
+        # Exercise one small real package on PRs; retain the full weekly matrix.
+        run: make mutation-test APP=golang-starter APP_PACKAGES=./pkg/urlsafe
       - name: Report licenses
         run: make licenses APP=${{ matrix.app }}
 
