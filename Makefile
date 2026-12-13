@@ -62,7 +62,7 @@ override PATH := $(TOOLS_BIN):$(PATH)
 override GOTOOLCHAIN := $(GO_TOOLCHAIN)+auto
 export PATH GOTOOLCHAIN
 
-PRE_COMMIT_GO_TOOL_NAMES := gomplate goreleaser go-critic golangci-lint goimports gosec staticcheck govulncheck
+PRE_COMMIT_GO_TOOL_NAMES := gomplate goreleaser go-critic golangci-lint goimports gosec staticcheck
 PRE_COMMIT_GO_TOOL_INSTALL_TARGETS := $(addsuffix -install,$(PRE_COMMIT_GO_TOOL_NAMES))
 
 # Path to the makefile currently being read: the saved wrapper copy when invoked
@@ -113,6 +113,7 @@ COSIGN_VERIFY_RETRY_DELAYS ?=
 .PHONY: all list-apps app-list import new-app delete-app migrate-internal-package app-check common-generate app-generate swagger-generate generate generate-all app-templates-check templates-check vet test build release release-all delete-release re-release verify verify-checksums verify-docker verify-docker-all-registries run up down docker-vet docker-test docker-build distroless-build distroless-run install local local-all local-update-deps local-vet local-vendor local-test local-cover local-build local-wasm-build wasm-build-all local-run local-kill local-iterate release-test local-install docker-login go-tools-install binary-tools-install binary-tools-update release-tools-install docker-refresh-tools-install ci-release ci-docker-refresh system-tools-install pre-commit-tools-install pre-commit-install pre-commit-update pre-commit-run pre-commit pre-reqs licenses licenses-all update-golang-version upload-secrets-to-gh upload-secrets-envfile-to-1pass docs diagrams mutation-test test-changed watch-test profile-cpu profile-mem profile-all benchmark demo clean clean-all help
 .PHONY: common-generate-no-prereqs app-generate-no-prereqs swagger-generate-no-prereqs generate-no-prereqs generate-all-no-prereqs app-templates-check-no-generate docker-vet-no-generate docker-test-no-generate docker-build-no-generate release-test-no-generate local-no-prereqs local-vet-no-prereqs ci-docker-refresh-no-prereqs pre-commit-install-no-prereqs pre-commit-run-no-generate licenses-no-prereqs licenses-all-no-prereqs
 .PHONY: $(GO_TOOL_INSTALL_TARGETS) $(BINARY_TOOL_INSTALL_TARGETS)
+.PHONY: pre-commit-update-pins pre-commit-update-install pre-commit-update-validate pre-commit-hooks-no-generate govulncheck go-tools-test
 .PHONY: vale-sync vale lychee docs-check binary-tools-test
 
 all: pre-commit-tools-install ## Run default workflow for every app using Docker where available
@@ -609,23 +610,40 @@ pre-commit-install-no-prereqs:
 		echo "Configured repository tools and Go toolchain in $$hook"; \
 	fi
 
-pre-commit-update: system-tools-install ## Update pinned tools and pre-commit hook revisions, then verify
+pre-commit-update: ## Update pinned tools and pre-commit hook revisions, then verify
+	$(MAKE) pre-commit-update-pins
+	$(MAKE) pre-commit-update-install
+	$(MAKE) pre-commit-update-validate
+
+pre-commit-update-pins: system-tools-install ## Update Go and binary tool pins and hook revisions
 	TOOLS_BIN="$(TOOLS_BIN)" $(GO_TOOLS) update
 	BINARY_TOOL_MANIFEST="$(BINARY_TOOL_MANIFEST)" $(BINARY_TOOLS) update
+	pre-commit autoupdate
+
+pre-commit-update-install: ## Install updated tool pins
 	$(MAKE) go-tools-install
 	$(MAKE) binary-tools-install
-	pre-commit autoupdate
+
+pre-commit-update-validate: ## Regenerate app configs and validate updated tools
 	$(MAKE) generate-all-no-prereqs
 	$(MAKE) pre-commit-run-no-generate
 
 pre-commit-run: pre-commit-tools-install generate-all ## Run pre-commit hooks, govulncheck, and license checks against all files
 	$(MAKE) pre-commit-run-no-generate licenses-all-no-prereqs
 
-pre-commit-run-no-generate: $(PRE_COMMIT_GO_TOOL_INSTALL_TARGETS) wasm-build-all
+pre-commit-run-no-generate:
+	# Keep both checks mandatory, but run the vulnerability scan even if a hook fails.
+	$(MAKE) -k pre-commit-hooks-no-generate govulncheck
+
+pre-commit-hooks-no-generate: $(PRE_COMMIT_GO_TOOL_INSTALL_TARGETS) wasm-build-all
 	test -x "$(GOLANGCI_LINT)"
 	pre-commit run --all-files
-	# manually run govulncheck since it has no working pre-commit hook
-	govulncheck ./...
+
+govulncheck: govulncheck-install wasm-build-all ## Scan Go packages for known vulnerabilities
+	"$(TOOLS_BIN)/govulncheck" ./...
+
+go-tools-test: ## Test Go tool retry behavior without network access
+	bash scripts/test-go-tools.sh
 
 licenses: go-licenses-install ## Report third-party licenses for APP
 	$(MAKE) licenses-no-prereqs APP=$(APP)
@@ -660,7 +678,7 @@ diagrams: app-generate ## Generate APP architectural diagrams using go-diagrams
 
 mutation-test: app-check gremlins-install ## Run APP mutation testing using go-gremlins
 	@echo "Running mutation tests for $(APP)..."
-	@for pkg in $(APP_PACKAGES); do \
+	@set -e; for pkg in $(APP_PACKAGES); do \
 		gremlins unleash -E "vendor/" $$pkg; \
 	done
 	@echo "Mutation testing completed"

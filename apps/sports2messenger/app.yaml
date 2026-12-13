@@ -5,7 +5,7 @@ path: apps/sports2messenger
 mainPath: apps/sports2messenger
 description: "Send sports scores and game updates to subscribed users"
 shortDescription: "Sports score notifications"
-goImage: golang:1.27.4-trixie
+goImage: golang:1.27.5-trixie
 distrolessImage: gcr.io/distroless/static-debian13:nonroot
 distrolessOnly: true
 # cgoEnabled defaults to false. When true, builds use CGO_ENABLED=1, the runtime

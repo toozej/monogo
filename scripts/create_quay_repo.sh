@@ -81,7 +81,7 @@ CREATE_STATUS=$(echo "$CREATE_RESPONSE" | tail -n1)
 
 if [[ "$CREATE_STATUS" -eq 201 || "$CREATE_STATUS" -eq 200 ]]; then
     echo "Successfully created repository '$QUAY_NAMESPACE/$REPO_NAME'."
-elif [[ "$CREATE_STATUS" -eq 400 ]] && echo "$CREATE_BODY" | grep -q "already exists"; then
+elif [[ "$CREATE_STATUS" -eq 400 ]] && grep -q "already exists" <<< "$CREATE_BODY"; then
     echo "Repository '$QUAY_NAMESPACE/$REPO_NAME' already exists. Proceeding to permissions configuration..."
 else
     echo "Failed to create repository. HTTP Status: $CREATE_STATUS"
