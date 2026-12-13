@@ -679,7 +679,7 @@ diagrams: app-generate ## Generate APP architectural diagrams using go-diagrams
 mutation-test: app-check gremlins-install ## Run APP mutation testing using go-gremlins
 	@echo "Running mutation tests for $(APP)..."
 	@set -e; for pkg in $(APP_PACKAGES); do \
-		gremlins unleash -E "vendor/" $pkg; \
+		gremlins unleash -E "vendor/" $$pkg; \
 	done
 	@echo "Mutation testing completed"
 
