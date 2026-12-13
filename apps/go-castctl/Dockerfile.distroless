@@ -71,7 +71,7 @@ COPY --from=castor-build /out/castor /usr/local/bin/castor
 FROM app-runtime
 # Install or update runtime packages from the base distribution repositories.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends chromium chromium-common libbrotli1 apt libapt-pkg7.0 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libminizip1t64 zlib1g && \
+    apt-get install -y --no-install-recommends chromium chromium-common libbrotli1 apt libapt-pkg7.0 libgssapi-krb5-2 libk5crypto3 libkrb5-3 libkrb5support0 libminizip1t64 zlib1g dbus ffmpeg libavcodec61 libavdevice61 libavfilter10 libavformat61 libavutil59 libc-bin libc6 libdbus-1-3 libpostproc58 libssl3t64 libswresample5 libswscale8 libzstd1 openssl openssl-provider-legacy && \
     rm -rf /var/lib/apt/lists/*
 # Copy our executable.
 COPY --from=build /out/go-castctl /go/bin/go-castctl

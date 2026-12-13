@@ -1,0 +1,68 @@
+---
+name: Runtime image security
+
+on:
+  pull_request:
+    paths:
+      - 'apps/go-castctl/**'
+      - 'apps/notes-courier/**'
+      - 'templates/app/**'
+      - 'scripts/render-app-configs.sh'
+      - 'go.mod'
+      - 'go.sum'
+      - 'Makefile'
+      - '.github/workflows/runtime-image-security.yaml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - app: go-castctl
+            dockerfile: Dockerfile.goreleaser.distroless
+          - app: notes-courier
+            dockerfile: Dockerfile.goreleaser
+          - app: notes-courier
+            dockerfile: Dockerfile.goreleaser.distroless
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Generate release Dockerfile and build application
+        env:
+          APP: ${{ matrix.app }}
+        run: |
+          make app-generate APP="$APP"
+          make local-build APP="$APP"
+      - name: Build fresh release image without publishing
+        env:
+          APP: ${{ matrix.app }}
+          DOCKERFILE: ${{ matrix.dockerfile }}
+        run: |
+          set -euo pipefail
+          context="$(mktemp -d)"
+          trap 'rm -rf "$context"' EXIT
+          mkdir -p "$context/linux/amd64"
+          cp "out/$APP" "$context/linux/amd64/$APP"
+          cp LICENSE "$context/"
+          cp "apps/$APP/$DOCKERFILE" "$context/Dockerfile"
+          docker buildx build --load --pull --no-cache --platform linux/amd64 \
+            --tag monogo-runtime-scan:ci "$context"
+          docker run --rm monogo-runtime-scan:ci version
+      - name: Run Trivy vulnerability scanner
+        uses: aquasecurity/trivy-action@master # noopengrep: yaml.github-actions.security.third-party-action-not-pinned-to-commit-sha.third-party-action-not-pinned-to-commit-sha, yaml.github-actions.security.github-actions-mutable-action-tag.github-actions-mutable-action-tag
+        with:
+          image-ref: monogo-runtime-scan:ci
+          format: 'table'
+          exit-code: '1'
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'

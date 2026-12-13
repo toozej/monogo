@@ -41,7 +41,7 @@ RUN mkdir -p /container-root/home/nonroot && \
 FROM debian:trixie-slim
 # Install or update runtime packages from the base distribution repositories.
 RUN apt-get update && \
-    apt-get install -y --no-install-recommends ca-certificates python3 python3-pip python3-venv && \
+    apt-get install -y --no-install-recommends ca-certificates python3 python3-pip python3-venv libc-bin libc6 libzstd1 && \
     rm -rf /var/lib/apt/lists/*
 # Install Python tools in a virtual environment to preserve system packages.
 ENV PATH="/opt/venv/bin:${PATH}"
