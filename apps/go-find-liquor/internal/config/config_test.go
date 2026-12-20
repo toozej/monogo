@@ -23,6 +23,7 @@ func TestGetConfigYAML(t *testing.T) {
 
 	yamlBody := `interval: 6h
 user_agent: yaml-agent
+browser_url: http://yaml-browser:9222
 users:
   - name: alice
     items: ["Blanton's"]
@@ -35,6 +36,7 @@ users:
 
 	// Override a global field via the environment; it should win over YAML.
 	t.Setenv("GFL_USER_AGENT", "env-agent")
+	t.Setenv("GFL_BROWSER_URL", "http://env-browser:9222")
 
 	conf, err := GetConfig()
 	if err != nil {
@@ -43,6 +45,9 @@ users:
 
 	if conf.Interval != 6*time.Hour {
 		t.Errorf("expected YAML interval 6h to be preserved, got %v", conf.Interval)
+	}
+	if conf.BrowserURL != "http://env-browser:9222" {
+		t.Errorf("BrowserURL = %q, want environment value", conf.BrowserURL)
 	}
 	if conf.UserAgent != "env-agent" {
 		t.Errorf("expected env to override YAML user_agent, got %q", conf.UserAgent)
@@ -372,10 +377,14 @@ func TestMigrateLegacyConfigPreservesCommonItems(t *testing.T) {
 	conf := Config{
 		Interval: time.Hour, Items: []string{"item"}, Zipcode: "97201", Distance: 10,
 		CommonItems: []CommonItem{{Code: "123"}},
+		BrowserURL:  "http://browser:9222", FlareSolverrURL: "http://old:8191/v1",
 	}
 	got, err := migrateLegacyConfig(conf)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if got.BrowserURL != conf.BrowserURL || got.FlareSolverrURL != conf.FlareSolverrURL {
+		t.Fatalf("Browser configuration was lost during legacy migration")
 	}
 	if len(got.CommonItems) != 1 || got.CommonItems[0].Code != "123" {
 		t.Fatalf("CommonItems = %+v, want preserved", got.CommonItems)

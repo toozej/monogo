@@ -4,13 +4,16 @@ package search
 
 import (
 	"context"
+	"os"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/chromedp/chromedp"
 )
 
 func TestE2ESearchItem(t *testing.T) {
-	searcher := NewSearcher("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+	searcher := NewSearcher("", os.Getenv("GFL_BROWSER_URL"))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -54,15 +57,30 @@ func TestE2ESearchItem(t *testing.T) {
 }
 
 func TestE2EAgeVerification(t *testing.T) {
-	searcher := NewSearcher("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+	const userAgent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/160.0.0.0 Safari/537.36"
+	searcher := NewSearcher(userAgent, os.Getenv("GFL_BROWSER_URL"))
 
-	if err := searcher.AgeVerification(); err != nil {
-		t.Fatalf("AgeVerification failed: %v", err)
+	ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+	defer cancel()
+	browser, closeBrowser, err := searcher.openBrowser(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeBrowser()
+	if err := searcher.ageVerification(browser); err != nil {
+		t.Fatalf("Age verification failed: %v", err)
+	}
+	got, err := chromedp.Run(browser, chromedp.Evaluate[string]("navigator.userAgent"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got != userAgent {
+		t.Errorf("User agent = %q, want %q", got, userAgent)
 	}
 }
 
 func TestE2EExtractProductInfo(t *testing.T) {
-	searcher := NewSearcher("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+	searcher := NewSearcher("", os.Getenv("GFL_BROWSER_URL"))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -73,7 +91,7 @@ func TestE2EExtractProductInfo(t *testing.T) {
 	}
 
 	if len(results) == 0 {
-		t.Skip("No results returned, cannot verify product info extraction")
+		t.Fatal("No results returned for the common item")
 	}
 
 	first := results[0]
@@ -82,13 +100,13 @@ func TestE2EExtractProductInfo(t *testing.T) {
 		t.Errorf("LiquorItem.Code = %q, expected '0146B' (short code from parentheses)", first.Code)
 	}
 
-	if first.Price != "$22.95" {
-		t.Errorf("LiquorItem.Price = %q, expected '$22.95'", first.Price)
+	if !strings.HasPrefix(first.Price, "$") {
+		t.Errorf("LiquorItem.Price = %q, expected a dollar amount", first.Price)
 	}
 }
 
 func TestE2ESearchItemNonExistent(t *testing.T) {
-	searcher := NewSearcher("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
+	searcher := NewSearcher("", os.Getenv("GFL_BROWSER_URL"))
 
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
@@ -100,5 +118,26 @@ func TestE2ESearchItemNonExistent(t *testing.T) {
 
 	if len(results) != 0 {
 		t.Errorf("SearchItem for non-existent item returned %d results, expected 0", len(results))
+	}
+}
+
+func TestE2ESearchItemByName(t *testing.T) {
+	searcher := NewSearcher("", os.Getenv("GFL_BROWSER_URL"))
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+	defer cancel()
+
+	results, err := searcher.SearchItem(ctx, "JACK DANIELS #7 BL LABEL", "97202", 2)
+	if err != nil {
+		t.Fatal(err)
+	}
+	codes := make(map[string]bool)
+	for _, result := range results {
+		if !strings.Contains(result.Name, "JACK DANIELS") {
+			t.Errorf("Unexpected product: %q", result.Name)
+		}
+		codes[result.Code] = true
+	}
+	if len(codes) < 2 {
+		t.Fatalf("Expected multiple product sizes, got %d item codes", len(codes))
 	}
 }

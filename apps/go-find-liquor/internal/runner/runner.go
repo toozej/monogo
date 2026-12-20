@@ -50,12 +50,9 @@ type itemNotifier interface {
 }
 
 // newUserRunner creates a new user runner with the given user configuration (internal function)
-func newUserRunner(userConfig config.UserConfig, interval time.Duration, userAgent, flareSolverrURL string, commonItems []string) (*userRunner, error) {
+func newUserRunner(userConfig config.UserConfig, interval time.Duration, userAgent, browserURL string, commonItems []string) (*userRunner, error) {
 	// Initialize the searcher
-	searcher, err := search.NewSearcherWithFlareSolverr(userAgent, flareSolverrURL)
-	if err != nil {
-		return nil, fmt.Errorf("create searcher: %w", err)
-	}
+	searcher := search.NewSearcher(userAgent, browserURL)
 
 	// Initialize notification manager for this user
 	notifier, err := notification.NewNotificationManager(userConfig.Notifications)
@@ -146,7 +143,7 @@ func (ur *userRunner) runSearch(ctx context.Context, withHealthCheck bool) error
 
 	for itemIndex, item := range ur.userConfig.Items {
 		// Create a context with timeout for this item
-		itemCtx, cancel := context.WithTimeout(ctx, 2*time.Minute)
+		itemCtx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 
 		log.Infof("User '%s' searching for item: %s", ur.userConfig.Name, item)
 
@@ -199,7 +196,7 @@ func (ur *userRunner) runSearch(ctx context.Context, withHealthCheck bool) error
 	var healthCheckFound bool
 	if withHealthCheck {
 		healthCheckItem = search.RandomCommonItem(ur.commonItems)
-		healthCtx, healthCancel := context.WithTimeout(ctx, 2*time.Minute)
+		healthCtx, healthCancel := context.WithTimeout(ctx, 5*time.Minute)
 
 		log.Infof("User '%s' running health check search for common item: %s", ur.userConfig.Name, healthCheckItem)
 		healthResults, err := ur.searcher.SearchItem(healthCtx, healthCheckItem, ur.userConfig.Zipcode, ur.userConfig.Distance)
@@ -274,7 +271,7 @@ func NewRunner(cfg config.Config) (*SearchRunner, error) {
 			return nil, fmt.Errorf("duplicate user name %q", userConfig.Name)
 		}
 		seenUsers[userConfig.Name] = struct{}{}
-		userRunner, err := newUserRunner(userConfig, cfg.Interval, cfg.UserAgent, cfg.FlareSolverrURL, commonItemSearches)
+		userRunner, err := newUserRunner(userConfig, cfg.Interval, cfg.UserAgent, cfg.BrowserURL, commonItemSearches)
 		if err != nil {
 			return nil, fmt.Errorf("failed to create user runner for '%s': %w", userConfig.Name, err)
 		}

@@ -14,7 +14,12 @@ services:
       start_period: 5s
       retries: 3
     environment:
-      GFL_FLARESOLVERR_URL: "http://flaresolverr:8191/v1"
+      GFL_BROWSER_URL: "http://browser:9222"
+    command:
+      - "--config"
+      - "/config.yaml"
+    volumes:
+      - "${GFL_CONFIG_FILE:-./config.yaml}:/config.yaml:ro"
     labels:
       - "traefik.enable=false"
       # labels below for publishing as web service
@@ -28,8 +33,6 @@ services:
     # networks:
       # - traefik
 
-  flaresolverr:
-    image: ghcr.io/flaresolverr/flaresolverr:latest
+  browser:
+    image: chromedp/headless-shell:stable
     restart: unless-stopped
-    environment:
-      LOG_LEVEL: "info"

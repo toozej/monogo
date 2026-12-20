@@ -19,10 +19,11 @@ cgoEnabled: false
 # port: 8080
 compose:
   environment:
-    GFL_FLARESOLVERR_URL: http://flaresolverr:8191/v1
+    GFL_BROWSER_URL: http://browser:9222
+  command: [--config, /config.yaml]
+  volumes:
+    - ${GFL_CONFIG_FILE:-./config.yaml}:/config.yaml:ro
   sidecars:
-    flaresolverr:
-      image: ghcr.io/flaresolverr/flaresolverr:latest
+    browser:
+      image: chromedp/headless-shell:stable
       restart: unless-stopped
-      environment:
-        LOG_LEVEL: info

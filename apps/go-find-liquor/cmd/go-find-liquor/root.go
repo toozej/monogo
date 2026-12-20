@@ -137,6 +137,14 @@ func logConfigurationSummary(conf config.Config) {
 	}
 
 	log.Infof("Global settings: interval=%.0fh, verbose=%t", conf.Interval.Hours(), conf.Verbose)
+	if conf.FlareSolverrURL != "" {
+		log.Warn("flaresolverr_url is deprecated. Configure browser_url to use a remote Chromium browser.")
+	}
+	if conf.BrowserURL == "" {
+		log.Info("Using local Chromium")
+	} else {
+		log.Info("Using remote Chromium")
+	}
 	if conf.UserAgent != "" {
 		log.Infof("Using custom user agent: %s", conf.UserAgent)
 	}

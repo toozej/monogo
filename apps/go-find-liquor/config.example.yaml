@@ -6,12 +6,12 @@ interval: 6h  # Interval between searches (default: 12h)
 verbose: true  # Enable verbose logging (default: false)
 
 # Optional custom user agent string
-# If not set, will cycle through a list of common user agents
+# If not set, the browser uses its default user agent
 # user_agent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
 
-# Optional: send OLCC requests through the FlareSolverr Compose sidecar to
-# handle Cloudflare challenges. Leave unset to make direct requests.
-# flaresolverr_url: "http://flaresolverr:8191/v1"
+# Optional remote Chromium address. Compose sets this automatically.
+# Leave it unset to use locally installed Chromium or Google Chrome.
+# browser_url: "http://browser:9222"
 
 # Commonly available items used for health check searches
 # During periodic health checks, a random item from this list is searched
@@ -38,7 +38,7 @@ users:
       - "W.L. Weller Special Reserve"
       - "1942"  # Don Julio 1942
     zipcode: "97201"  # Your zipcode for store proximity
-    distance: 15      # Distance in miles to search (default: 10)
+    distance: 15      # Distance in miles to search (1-60, default: 10)
     notifications:
       # Gotify with individual notifications
       - type: gotify

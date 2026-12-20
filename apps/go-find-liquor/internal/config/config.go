@@ -49,6 +49,7 @@ package config
 
 import (
 	"fmt"
+	"net/url"
 	"os"
 	"strings"
 	"time"
@@ -90,8 +91,10 @@ type Config struct {
 	Interval  time.Duration `yaml:"interval" json:"interval" env:"GFL_INTERVAL"`
 	UserAgent string        `yaml:"user_agent" json:"user_agent" env:"GFL_USER_AGENT"`
 	Verbose   bool          `yaml:"verbose" json:"verbose" env:"GFL_VERBOSE"`
-	// FlareSolverrURL optionally routes OLCC requests through a FlareSolverr
-	// instance. It is normally set to the Docker Compose sidecar endpoint.
+	// BrowserURL connects to an optional remote Chromium instance.
+	// An empty URL starts Chromium locally.
+	BrowserURL string `yaml:"browser_url" json:"browser_url" env:"GFL_BROWSER_URL"`
+	// FlareSolverrURL is deprecated. Accept it in existing configurations.
 	FlareSolverrURL string `yaml:"flaresolverr_url" json:"flaresolverr_url" env:"GFL_FLARESOLVERR_URL"`
 
 	// Commonly available items used for health check searches
@@ -210,11 +213,13 @@ func migrateLegacyConfig(config Config) (Config, error) {
 
 	// Create new config with migrated user
 	newConfig := Config{
-		Interval:    config.Interval,
-		UserAgent:   config.UserAgent,
-		Verbose:     config.Verbose,
-		CommonItems: config.CommonItems,
-		Users:       []UserConfig{user},
+		Interval:        config.Interval,
+		UserAgent:       config.UserAgent,
+		Verbose:         config.Verbose,
+		BrowserURL:      config.BrowserURL,
+		FlareSolverrURL: config.FlareSolverrURL,
+		CommonItems:     config.CommonItems,
+		Users:           []UserConfig{user},
 	}
 
 	fmt.Printf("Migrated legacy configuration to multi-user format with user '%s'\n", user.Name)
@@ -259,20 +264,16 @@ func validateConfig(config Config) error {
 	if config.Interval <= 0 {
 		return fmt.Errorf("interval must be positive")
 	}
-	if config.FlareSolverrURL != "" {
-		if err := validateHTTPURL("flaresolverr_url", config.FlareSolverrURL); err != nil {
-			return err
+	if config.BrowserURL != "" {
+		parsed, err := url.Parse(config.BrowserURL)
+		if err != nil || parsed.Hostname() == "" {
+			return fmt.Errorf("browser_url must be an absolute HTTP(S) or WS(S) URL")
 		}
-	}
-
-	return nil
-}
-
-func validateHTTPURL(name, value string) error {
-	// Keep the endpoint validation here so an invalid optional integration fails
-	// during startup instead of after a search has begun.
-	if !strings.HasPrefix(value, "http://") && !strings.HasPrefix(value, "https://") {
-		return fmt.Errorf("%s must be an absolute HTTP(S) URL", name)
+		switch parsed.Scheme {
+		case "http", "https", "ws", "wss":
+		default:
+			return fmt.Errorf("browser_url must be an absolute HTTP(S) or WS(S) URL")
+		}
 	}
 	return nil
 }

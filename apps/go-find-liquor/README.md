@@ -17,8 +17,8 @@ A notification service for liquor searches in Oregon. It uses [Oregon Liquor Sea
 - **Notification condensing**: Combine multiple findings into single notifications
 - Configurable search radius based on zip code
 - Automatic age verification
-- Random rotation of user agents to avoid detection
-- Random delays between searches to simulate human behavior
+- Chromium-based searches with automatic pagination
+- Random delays between searches
 - Multiple notification methods:
   - Gotify (direct API integration)
   - Slack
@@ -30,34 +30,125 @@ A notification service for liquor searches in Oregon. It uses [Oregon Liquor Sea
 - One-time or continuous search mode
 - Backward compatibility with current single-user configurations
 
-## Usage with Docker
+## Usage with Docker Compose
 
-Dockerized GFL uses [Distroless Debian static](https://github.com/GoogleContainerTools/distroless) as its final image.
-This image includes minimal dependencies and, critically, the CA certificates necessary to POST notifications to HTTPS endpoints.
+GFL uses a Distroless Debian image and a Chromium sidecar. The sidecar runs the
+JavaScript that the search form on Oregon Liquor Search requires. The
+[`chromedp/headless-shell`](https://github.com/chromedp/docker-headless-shell)
+image includes the browser and its system dependencies. The GFL image includes
+CA certificates for HTTPS notifications. GFL needs no additional packages in
+its image. GFL communicates with the browser through port 9222.
+
+Install Docker Engine with the Compose plugin, or Docker Desktop. Install Git,
+Make, and the Go version in the root `go.mod` file to use the build targets.
+From the repository root, run these commands.
 
 ```bash
-cp config.example.yaml config.yaml
-# edit config.yaml
-make build run APP=go-find-liquor
-```
-
-### Docker Compose
-
-```bash
-cp config.example.yaml config.yaml
-# edit config.yaml
+cp apps/go-find-liquor/config.example.yaml apps/go-find-liquor/config.yaml
+# Edit apps/go-find-liquor/config.yaml
 make up APP=go-find-liquor
 ```
 
-## Installation
+Compose mounts the configuration file as read-only. Set `GFL_CONFIG_FILE` to
+mount a configuration file from a different path. The browser port is available
+on the Compose network.
+
+## Local installation
+
+Install Git, Make, and the Go version specified in the root `go.mod` file.
+Build GFL and create its configuration file.
 
 ```bash
-# Clone the repository
 git clone https://github.com/toozej/monogo.git
 cd monogo
-
-# Build the application
 make local-build APP=go-find-liquor
+cp apps/go-find-liquor/config.example.yaml apps/go-find-liquor/config.yaml
+# Edit apps/go-find-liquor/config.yaml
+```
+
+Choose one of the two browser options below. Each option runs the compiled Go
+binary on the host.
+
+### Option 1: Install Chromium or Google Chrome
+
+Install a browser with the package manager for your operating system. The
+browser package installs its system dependencies. GFL starts the browser in
+headless mode (without a visible window). GFL needs no ChromeDriver, Selenium,
+Node.js, or Python installation for searches.
+
+**Debian**
+
+```bash
+sudo apt update
+sudo apt install chromium
+```
+
+**Debian or Ubuntu (Google Chrome)**
+
+Download the `.deb` package for your CPU architecture from the
+[Google Chrome website](https://www.google.com/chrome/). Install the downloaded
+package. For example, on an x86-64 host, run this command from the
+download directory.
+
+```bash
+sudo apt install ./google-chrome-stable_current_amd64.deb
+```
+
+**Fedora**
+
+```bash
+sudo dnf install chromium
+```
+
+**macOS (Homebrew)**
+
+```bash
+brew install --cask google-chrome
+```
+
+For other operating systems, install the browser from the
+[Google Chrome website](https://www.google.com/chrome/).
+
+Leave `browser_url` unset in the configuration file. From the repository root,
+run one search with the local browser.
+
+```bash
+unset GFL_BROWSER_URL
+./out/go-find-liquor --config apps/go-find-liquor/config.yaml --once
+```
+
+### Option 2: Run Chromium with Docker
+
+Install Docker Engine or Docker Desktop. Start the same browser image that
+Compose uses. Publish port 9222 on the host loopback address only because the
+browser control interface gives clients full access to the browser.
+
+```bash
+docker run --detach --rm --init --name go-find-liquor-browser \
+  --publish 127.0.0.1:9222:9222 \
+  chromedp/headless-shell:stable
+```
+
+Wait for the browser to start. If you have curl, check that this
+command returns browser version information in JSON format.
+
+```bash
+curl --fail http://127.0.0.1:9222/json/version
+```
+
+Set the browser address and run the compiled Go binary from the repository root.
+
+```bash
+export GFL_BROWSER_URL=http://127.0.0.1:9222
+./out/go-find-liquor --config apps/go-find-liquor/config.yaml --once
+```
+
+Remove `--once` to run searches continuously. Keep the browser container active
+while GFL runs. Stop it when you finish.
+
+```bash
+docker stop go-find-liquor-browser
+unset GFL_BROWSER_URL
 ```
 
 ## Multi-User Setup
@@ -71,9 +162,9 @@ GFL supports multiple users with individual search preferences. This is useful f
 
 ### Configure Multiple Users
 
-1. **Copy the example configuration**:
+1. **Copy the example configuration** from the repository root:
    ```bash
-   cp config.example.yaml config.yaml
+   cp apps/go-find-liquor/config.example.yaml apps/go-find-liquor/config.yaml
    ```
 
 2. **Edit the configuration** to add your users:
@@ -121,6 +212,24 @@ If you have a current single-user configuration, GFL will automatically migrate 
 
 GFL supports both single-user and multi-user configurations. You can configure it with a YAML configuration file, environment variables, or command-line flags.
 
+### Browser configuration
+
+OLCC requires JavaScript to submit searches. GFL uses Chromium to submit the
+search form and read the results.
+
+- For local searches, GFL starts a local Chromium or Google Chrome process.
+- For remote searches, set `browser_url` in the configuration file or set
+  `GFL_BROWSER_URL` in the environment. The environment variable takes priority.
+- Compose sets `GFL_BROWSER_URL=http://browser:9222` automatically.
+
+Remove the deprecated `flaresolverr_url` setting from the configuration.
+Remove `GFL_FLARESOLVERR_URL` from the environment. Replace the FlareSolverr
+service with the Chromium sidecar in custom Compose configurations.
+
+GFL supports search radii from 1 to 60 miles.
+GFL selects the next largest radius and filters the results to the distance
+in the user's configuration. GFL reads multiple result pages when necessary.
+
 ### Multi-User Configuration
 
 GFL now supports multiple users with individual search preferences and shares global settings like search intervals and log output configuration.
@@ -133,11 +242,11 @@ GFL now supports multiple users with individual search preferences and shares gl
 
 #### Configuration File
 
-Create a `config.yaml` file in the same directory as the executable:
+Create a `config.yaml` file in the working directory or specify its path with `--config`.
 
 ```bash
-cp config.example.yaml config.yaml
-# Edit config.yaml to add your users and notification settings
+cp apps/go-find-liquor/config.example.yaml apps/go-find-liquor/config.yaml
+# Edit apps/go-find-liquor/config.yaml to add users and notification settings
 ```
 
 #### Multi-User Example
@@ -239,16 +348,13 @@ You can then manually edit your config to add additional users or rename the def
 ### Run a single search and exit
 
 ```bash
-make local-run APP=go-find-liquor
-
-# or alternatively without using the provided Makefile
-./out/go-find-liquor --once
+./out/go-find-liquor --config apps/go-find-liquor/config.yaml --once
 ```
 
 ### Run continuously with the default interval
 
 ```bash
-./out/go-find-liquor
+./out/go-find-liquor --config apps/go-find-liquor/config.yaml
 ```
 
 ### Run with a specific config file
@@ -269,6 +375,23 @@ make local-run APP=go-find-liquor
 ./out/go-find-liquor man --dir /usr/local/share/man/man1
 ```
 
+## Tests
+
+From the repository root, run the standard tests with Make.
+
+```bash
+make test APP=go-find-liquor
+make docker-test APP=go-find-liquor
+```
+
+To run the live search tests, first select one of the local browser options
+above. For the Docker browser option, start the container and set
+`GFL_BROWSER_URL` before you run these tests.
+
+```bash
+go test -tags=e2e -v ./apps/go-find-liquor/internal/search
+```
+
 ## Notification Types
 
 GFL supports multiple notification methods. Each notification method supports `condense`, which controls whether the method combines multiple findings into a single message.
@@ -286,16 +409,6 @@ notifications:
 
 The application also sends error-level log messages to every configured Gotify target. This uses the same endpoint and token as the finding notifications;
 other notification providers receive findings and heartbeats only.
-
-### FlareSolverr (Cloudflare-protected OLCC searches)
-
-The generated Compose configuration includes a FlareSolverr sidecar. Set
-`flaresolverr_url: "http://flaresolverr:8191/v1"` in `config.yaml` (or
-`GFL_FLARESOLVERR_URL` in the container environment) to route OLCC requests
-through it. Leave it unset to retain direct HTTP requests.
-
-FlareSolverr runs a browser and can require substantial memory.
-Compose does not publish its port to the host. Only `go-find-liquor` can reach it on the Compose network.
 
 ### Slack
 
