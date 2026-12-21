@@ -28,7 +28,7 @@ RUN CGO_ENABLED=1 \
     go build -trimpath -ldflags="-s -w -X github.com/stupside/castor/cmd/internal/process.version=v2.5.0-monogo" \
       -o /out/castor ./cmd/castor
 
-FROM ghcr.io/stupside/castor:v2.5.0 AS app-runtime
+FROM ghcr.io/stupside/castor:v2.6.1 AS app-runtime
 COPY --from=castor-build /out/castor /usr/local/bin/castor
 
 FROM app-runtime
