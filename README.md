@@ -69,6 +69,11 @@ make pre-commit-install
 
 `APP` defaults to `golang-starter`, so `make test` and `make local-build` work for the starter app.
 
+## App website and Go documentation
+
+The GitHub Pages site provides an interactive app directory and generated Go documentation.
+See the [site guide](site/README.md) for local builds and browser tests.
+
 ## Documentation Checks
 
 Vale checks prose in Markdown files. The `tools/go-tools.tsv` manifest pins its Go package version.

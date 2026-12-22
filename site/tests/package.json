@@ -1,0 +1,6 @@
+{
+  "name": "monogo-pages-tests",
+  "private": true,
+  "scripts": { "test": "node --test browser.test.cjs" },
+  "devDependencies": { "playwright": "1.64.1" }
+}

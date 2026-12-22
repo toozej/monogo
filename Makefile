@@ -11,6 +11,7 @@ MAKEFLAGS += --no-builtin-rules
 APPS := $(sort $(patsubst apps/%/app.yaml,%,$(wildcard apps/*/app.yaml)))
 APP ?= golang-starter
 PACKAGE ?=
+PAGES_DIR ?= $(CURDIR)/out/pages
 # Optional Markdown file for docs-check. Empty or missing paths check all docs.
 export FILE ?=
 # Retry failed link checks in Make and the shared pre-commit script.
@@ -114,7 +115,7 @@ COSIGN_VERIFY_RETRY_DELAYS ?=
 .PHONY: common-generate-no-prereqs app-generate-no-prereqs swagger-generate-no-prereqs generate-no-prereqs generate-all-no-prereqs app-templates-check-no-generate docker-vet-no-generate docker-test-no-generate docker-build-no-generate release-test-no-generate local-no-prereqs local-vet-no-prereqs ci-docker-refresh-no-prereqs pre-commit-install-no-prereqs pre-commit-run-no-generate licenses-no-prereqs licenses-all-no-prereqs
 .PHONY: $(GO_TOOL_INSTALL_TARGETS) $(BINARY_TOOL_INSTALL_TARGETS)
 .PHONY: pre-commit-update-pins pre-commit-update-install pre-commit-update-validate pre-commit-hooks-no-generate govulncheck go-tools-test
-.PHONY: vale-sync vale lychee docs-check binary-tools-test
+.PHONY: vale-sync vale lychee docs-check binary-tools-test pages-build pages-check
 
 all: pre-commit-tools-install ## Run default workflow for every app using Docker where available
 	$(MAKE) generate-all-no-prereqs local-update-deps local-vendor pre-commit-install-no-prereqs pre-commit-run-no-generate licenses-all-no-prereqs
@@ -667,6 +668,12 @@ docs: app-check ## Serve Go documentation
 	@echo "the ./$(APP_MAIN_PATH) package. Every package in the module stays browsable from there."
 	@echo "Press Ctrl+C to stop the server."
 	go doc -http ./$(APP_MAIN_PATH)
+
+pages-build: ## Generate the static GitHub Pages site and Go documentation
+	go run -mod=readonly ./site -out "$(PAGES_DIR)"
+
+pages-check: pages-build ## Check generated Pages links, assets, and documentation coverage
+	python3 site/tests/check_links.py "$(PAGES_DIR)"
 
 diagrams: app-generate ## Generate APP architectural diagrams using go-diagrams
 	@echo "Generating architectural diagrams for $(APP)..."

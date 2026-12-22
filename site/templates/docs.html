@@ -1,0 +1,21 @@
+{{define "docs"}}{{template "head" .}}
+<main id="page-main" class="docs-index content-width">
+  <div class="doc-intro">
+    <p class="breadcrumb"><a href="{{.Base}}">Apps</a> / Documentation</p>
+    <h1>Go documentation<span class="wordmark-dot">.</span></h1>
+    <p>Browse package comments, declarations, examples, and source files for every MonoGo app and shared package.</p>
+  </div>
+  <section aria-labelledby="doc-apps">
+    <h2 id="doc-apps">Applications</h2>
+    <ul class="doc-app-grid">
+      {{range .Apps}}<li><a href="{{$.Base}}docs/{{.Directory}}/"><img src="{{$.Base}}assets/avatars/{{.Slug}}.png" alt="" width="84" height="84" loading="lazy"><div><strong>{{.Name}}</strong><p>{{.Description}}</p></div><span aria-hidden="true">→</span></a></li>{{end}}
+    </ul>
+  </section>
+  <section aria-labelledby="shared-packages" class="shared-packages">
+    <h2 id="shared-packages">Shared packages</h2>
+    <ul class="package-list">
+      {{range .Packages}}<li><a href="{{$.Base}}docs/{{.Path}}/">{{.Path}}</a>{{if .Synopsis}}<p>{{.Synopsis}}</p>{{end}}</li>{{end}}
+    </ul>
+  </section>
+</main>
+{{template "footer" .}}{{end}}
