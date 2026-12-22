@@ -1,7 +1,7 @@
 # MonoGo on GitHub Pages
 
 The Pages workflow builds an interactive app directory and Go package reference.
-It deploys to `https://toozej.github.io/monogo/` after all browser tests pass on `main`.
+It deploys to `https://toozej.github.io/monogo/` after the site checks and Linux and Windows browser tests pass on `main`.
 GitHub Pages uses GitHub Actions as its publishing source.
 
 ## Build and preview
@@ -50,8 +50,12 @@ On macOS and Windows, omit `--with-deps`. The Chrome profile uses installed Goog
 To use Playwright's Chromium for the Chrome profile, set `PLAYWRIGHT_CHROME_CHANNEL=chromium`.
 To run selected profiles, set `PAGES_BROWSERS` to a comma-separated list of `chrome`, `firefox`, `webkit`, `android`, and `ios`.
 
-The workflow checks Chrome, Firefox, and WebKit on Linux, macOS, and Windows.
+The Pages workflow checks Chrome, Firefox, and WebKit on Linux and Windows.
+Run the separate **GitHub Pages macOS (optional)** workflow on demand to test the same browsers on macOS.
+The automatic Pages checks and deployment run independently of the macOS workflow.
+
 The Android and iOS profiles emulate a Pixel 7 and an iPhone 13 with Chromium and WebKit.
 WebKit tests the Safari engine. The mobile profiles test layout and touch interactions through emulation.
+
 The link checker verifies every generated page, local link, fragment, asset, and repository source path against the checkout.
 The checker does not make requests to third-party URLs in Go comments.

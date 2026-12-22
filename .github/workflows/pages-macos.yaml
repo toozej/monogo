@@ -1,0 +1,40 @@
+---
+name: GitHub Pages macOS (optional)
+
+# macOS runner capacity is limited. Run these tests on demand without delaying
+# the automatic Pages checks or deployment.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browsers-macos:
+    runs-on: macos-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+      - name: Build site
+        run: make pages-build
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: site/tests/package-lock.json
+      - name: Install test dependencies
+        working-directory: site/tests
+        run: npm ci
+      - name: Install browsers
+        working-directory: site/tests
+        run: npx playwright install chromium firefox webkit
+      - name: Run browser compatibility tests
+        working-directory: site/tests
+        run: npm test
