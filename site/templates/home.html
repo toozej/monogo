@@ -1,0 +1,41 @@
+{{define "home"}}{{template "head" .}}
+<main id="page-main" class="home">
+  <section class="intro" aria-labelledby="intro-title">
+    <h1 id="intro-title">One repo. <br><span>Many ideas.</span></h1>
+    <p>Meet the {{len .Apps}} Go apps in MonoGo. Explore everything from music and photos to developer tools, one gopher at a time.</p>
+  </section>
+  <section class="showcase" aria-label="App carousel" aria-roledescription="carousel">
+    <div class="carousel-toolbar">
+      <div class="carousel-controls" hidden>
+        <button type="button" class="arrow" id="previous" aria-label="Previous app" aria-controls="carousel">&#8592;</button>
+        <span id="position" aria-live="off">1 / {{len .Apps}}</span>
+        <button type="button" class="arrow" id="next" aria-label="Next app" aria-controls="carousel">&#8594;</button>
+      </div>
+    </div>
+    <div id="carousel" class="carousel" tabindex="0" aria-label="Browse apps">
+      {{range .Apps}}<article class="app-slide" id="app-{{.Slug}}" aria-roledescription="slide" aria-label="{{.Name}}">
+        <div class="avatar-stage"><img src="{{$.Base}}assets/avatars/{{.Slug}}.png" alt="{{.Name}} avatar" width="600" height="600" loading="{{if eq .Slug "golang-starter"}}eager{{else}}lazy{{end}}" decoding="async"></div>
+        <div class="app-detail">
+          <h2>{{.Name}}</h2>
+          <p>{{.Description}}</p>
+          <div class="app-links">
+            <a class="primary-link" href="{{$.Base}}docs/{{.Directory}}/">Read Go docs <span aria-hidden="true">↗</span></a>
+            <a class="secondary-link" href="{{$.Repo}}/tree/main/{{.Directory}}">View code <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </article>{{end}}
+    </div>
+    <p id="carousel-status" class="visually-hidden" role="status" aria-atomic="true"></p>
+  </section>
+  <section class="app-directory" aria-labelledby="directory-title">
+    <div class="section-heading">
+      <h2 id="directory-title">Find your next tool.</h2>
+      <span>{{len .Apps}} applications</span>
+    </div>
+    <ul class="app-grid">
+      {{range .Apps}}<li><a class="app-jump" href="#app-{{.Slug}}"><img src="{{$.Base}}assets/avatars/{{.Slug}}.png" alt="" width="76" height="76" loading="lazy" decoding="async"><span>{{.Name}}</span></a></li>{{end}}
+    </ul>
+  </section>
+</main>
+<script src="{{.Base}}assets/carousel.js" defer></script>
+{{template "footer" .}}{{end}}

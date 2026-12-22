@@ -1,0 +1,45 @@
+{{define "package"}}{{template "head" .}}
+<main id="page-main" class="package-layout content-width">
+  <aside class="package-sidebar" aria-label="Package navigation">
+    <a class="back-link" href="{{.Base}}docs/">← All documentation</a>
+    {{if .App}}<a class="sidebar-app" href="{{$.Base}}docs/{{.App.Directory}}/"><img src="{{.Base}}assets/avatars/{{.App.Slug}}.png" alt="" width="56" height="56">{{.App.Name}}</a>{{else}}<h2>Shared packages</h2>{{end}}
+    <nav aria-label="Packages">
+      <ul>{{range .Packages}}<li><a href="{{$.Base}}docs/{{.Path}}/" {{if $.Package}}{{if eq .Path $.Package.Path}}aria-current="page"{{end}}{{end}}>{{.Path}}</a></li>{{end}}</ul>
+    </nav>
+  </aside>
+  <article class="package-content">
+    {{if .Package}}
+    <p class="breadcrumb"><a href="{{.Base}}docs/">Documentation</a>{{if .App}} / <a href="{{.Base}}docs/{{.App.Directory}}/">{{.App.Name}}</a>{{end}}</p>
+    <h1>Package {{.Package.Name}}</h1>
+    <p class="import-path"><code>github.com/toozej/monogo/{{.Package.Path}}</code></p>
+    <a class="secondary-link" href="{{.Repo}}/tree/main/{{.Package.Path}}">View source <span aria-hidden="true">↗</span></a>
+    <section class="doc-section" aria-labelledby="doc-overview">
+      <h2 id="doc-overview">Overview</h2>
+      {{if .Package.Overview}}{{.Package.Overview}}{{else}}<p>This package has no package-level comment.</p>{{end}}
+    </section>
+    {{if .Package.Declarations}}
+    <section class="doc-section" aria-labelledby="doc-index">
+      <h2 id="doc-index">Index</h2>
+      <ul class="symbol-index">{{range .Package.Declarations}}<li><a href="#{{.ID}}">{{.Name}}</a><span>{{.Kind}}</span></li>{{end}}</ul>
+    </section>
+    <section class="doc-section" aria-labelledby="doc-declarations">
+      <h2 id="doc-declarations">Declarations</h2>
+      {{range .Package.Declarations}}<section class="declaration" id="{{.ID}}">
+        {{range .Aliases}}<span id="{{.}}"></span>{{end}}
+        <h3><span class="declaration-kind">{{.Kind}}</span> {{.Name}} <a class="anchor" href="#{{.ID}}" aria-label="Link to {{.Name}}">#</a></h3>
+        <pre><code>{{.Code}}</code></pre>
+        {{.Text}}
+      </section>{{end}}
+    </section>{{end}}
+    <section class="doc-section" aria-labelledby="source-files">
+      <h2 id="source-files">Source files</h2>
+      <ul class="source-list">{{range .Package.SourceFiles}}<li><a href="{{$.Repo}}/blob/main/{{$.Package.Path}}/{{.}}">{{.}}</a></li>{{end}}</ul>
+    </section>
+    {{else}}<h1>{{.App.Name}}</h1><p>{{.App.Description}}</p><p>Choose a Go package below.</p>{{end}}
+    {{if .App}}<section class="doc-section" aria-labelledby="app-packages">
+      <h2 id="app-packages">{{.App.Name}} packages</h2>
+      <ul class="package-list">{{range .Packages}}<li><a href="{{$.Base}}docs/{{.Path}}/">{{.Path}}</a>{{if .Synopsis}}<p>{{.Synopsis}}</p>{{end}}</li>{{end}}</ul>
+    </section>{{end}}
+  </article>
+</main>
+{{template "footer" .}}{{end}}
