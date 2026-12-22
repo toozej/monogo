@@ -8,8 +8,7 @@ description: "Chromecast streaming website powered by Castor and go-app"
 shortDescription: "Cast web video to a TV or watch it locally"
 goImage: golang:1.27.5-trixie
 # Castor's runtime supplies the castor binary, Chromium, ffmpeg, and ffprobe.
-distrolessImage: ghcr.io/stupside/castor:v2.5.0
-runtimeDockerfileTemplate: apps/go-castctl/Dockerfile.runtime.tmpl
+distrolessImage: ghcr.io/stupside/castor:v2.6.1
 # The upstream tag contains older Debian packages. Install available security fixes.
 runtimeAptPackages:
   - chromium
@@ -38,8 +37,10 @@ runtimeAptPackages:
   - libswresample5
   - libswscale8
   - libzstd1
+  - login.defs
   - openssl
   - openssl-provider-legacy
+  - passwd
 distrolessOnly: true
 dockerPlatforms:
   - linux/amd64

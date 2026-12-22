@@ -196,7 +196,7 @@ func TestDeviceEnvironmentOverridesConfiguredTarget(t *testing.T) {
 	}
 }
 
-// Set CASTOR_TEST_BINARY to a v2.5.0 release binary to check the CLI contract.
+// Set CASTOR_TEST_BINARY to a Castor v2 release binary to check the CLI contract.
 func TestCastorV2Binary(t *testing.T) {
 	binaryPath := os.Getenv("CASTOR_TEST_BINARY")
 	if binaryPath == "" {

@@ -39,7 +39,7 @@ Castor requires Roku credentials or an app ID for Roku playback.
 
 ## Run locally
 
-Install Castor v2.5.0 and make it available on `PATH`.
+Install Castor v2.6.1 and make it available on `PATH`.
 Also make the tools that Castor requires available: Chromium, ffmpeg, and ffprobe.
 
 ```sh
@@ -52,7 +52,7 @@ Useful settings are `SERVER_HOST`, `SERVER_PORT`, `CASTOR_BINARY`,
 `CASTOR_CONFIG`, and `CASTOR_TIMEOUT`. The server defaults to loopback to prevent accidental LAN exposure of unauthenticated casting controls.
 
 The generated container uses Castor's image as its base and host networking on Linux.
-The image build updates Chromium and Brotli from Debian security repositories.
+The image build updates runtime packages from Debian security repositories.
 Castor requires this network mode to discover devices and let TVs fetch streams that it serves locally. Docker Desktop does not provide equivalent host networking;
 use the native binaries on macOS or Windows.
 
