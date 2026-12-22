@@ -77,7 +77,20 @@ func (s *publicSession) Navigate(ctx context.Context, target string) (string, er
 	if s.logger != nil {
 		s.logger.DebugContext(ctx, "Open public album")
 	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
+	u, err := url.Parse(target)
+	if err != nil {
+		return "", err
+	}
+	if err := allowedURL(u); err != nil {
+		return "", err
+	}
+	// Use a fixed HTTPS origin and preserve the escaped path and query.
+	pathAndQuery := strings.TrimPrefix(u.RequestURI(), "/")
+	targetURL := "https://photos.google.com/" + pathAndQuery
+	if u.Host == "photos.app.goo.gl" {
+		targetURL = "https://photos.app.goo.gl/" + pathAndQuery
+	}
+	request, err := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
 	if err != nil {
 		return "", err
 	}

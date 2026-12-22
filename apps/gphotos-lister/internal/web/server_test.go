@@ -79,9 +79,36 @@ func TestFormAndAssets(t *testing.T) {
 	}
 }
 
+func TestFormCopySettings(t *testing.T) {
+	s := server()
+	s.Config.Copy = true
+	for _, configured := range []bool{false, true} {
+		if configured {
+			s.Config.Source = "/photos/originals"
+			s.Config.Destination = "/photos/selected"
+		}
+		w := httptest.NewRecorder()
+		s.Handler().ServeHTTP(w, httptest.NewRequest(http.MethodGet, "http://localhost/", nil))
+		body := w.Body.String()
+		if w.Code != http.StatusOK {
+			t.Fatal(w.Code, body)
+		}
+		if configured {
+			for _, field := range []string{`name="copy" type="checkbox" checked`, `name="source" value="/photos/originals" readonly`, `name="destination" value="/photos/selected" readonly`} {
+				if !strings.Contains(body, field) {
+					t.Errorf("form does not contain %q", field)
+				}
+			}
+		} else if !strings.Contains(body, `name="copy" type="checkbox" disabled`) {
+			t.Error("copy option enabled without configured directories")
+		}
+	}
+}
+
 func TestSubmitFormatsAndCopies(t *testing.T) {
 	s := server()
 	source, destination := t.TempDir(), t.TempDir()
+	s.Config.Source, s.Config.Destination = source, destination
 	if err := os.WriteFile(filepath.Join(source, "IMG.JPG"), []byte("original"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -99,6 +126,43 @@ func TestSubmitFormatsAndCopies(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join(destination, "IMG.JPG"))
 	if err != nil || string(data) != "original" {
 		t.Fatal(err)
+	}
+}
+
+func TestSubmitCopyDirectories(t *testing.T) {
+	source, destination, outside := t.TempDir(), t.TempDir(), t.TempDir()
+	for _, tc := range []struct {
+		name                                    string
+		configuredSource, configuredDestination string
+		submittedSource, submittedDestination   string
+		want                                    int
+	}{
+		{"no configured directories", "", "", source, destination, http.StatusBadRequest},
+		{"missing source", "", destination, source, destination, http.StatusBadRequest},
+		{"missing destination", source, "", source, destination, http.StatusBadRequest},
+		{"different source", source, destination, outside, destination, http.StatusBadRequest},
+		{"different destination", source, destination, source, outside, http.StatusBadRequest},
+		{"parent traversal", source, destination, source, filepath.Join(destination, ".."), http.StatusBadRequest},
+		{"configured directories", source, destination, "", "", http.StatusOK},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s := server()
+			s.Config.Source, s.Config.Destination = tc.configuredSource, tc.configuredDestination
+			if tc.want != http.StatusOK {
+				s.Reader = readerFunc(func(context.Context, string) ([]string, error) {
+					t.Fatal("invalid copy request reached the reader")
+					return nil, nil
+				})
+			}
+			body, err := json.Marshal(lister.Options{Album: albumURL, Copy: true, Source: tc.submittedSource, Destination: tc.submittedDestination})
+			if err != nil {
+				t.Fatal(err)
+			}
+			w := submit(t, s.Handler(), string(body))
+			if w.Code != tc.want {
+				t.Fatal(w.Code, w.Body.String())
+			}
+		})
 	}
 }
 

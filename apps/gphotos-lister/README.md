@@ -103,12 +103,22 @@ Successful copies can remain after a later copy fails.
 
 1. Open `http://127.0.0.1:8080`.
 2. Enter the album URL and optional prefix or suffix.
-3. Select `Copy matching local files` if you want local copies.
-4. Enter the source and destination paths if you selected copies. These paths refer to the server machine.
+3. Select `Copy matching local files` if the server has copy directories configured.
+4. Check the configured source and destination paths if you selected copies.
 5. Select **Create filename list**.
 6. Select **Download liked-photos.txt**.
 
 The page shows copy counts and absent or ambiguous filenames.
+
+To enable local copies in the web UI, start the server with the source and destination directories:
+
+```sh
+./out/gphotos-lister serve --source /photos/originals --destination /photos/selected
+```
+
+You can also set `GPHOTOS_SOURCE` and `GPHOTOS_DESTINATION`.
+The web UI displays these directories as read-only fields.
+The server rejects requests that specify different copy directories.
 
 The server binds to localhost by default.
 Set both web credentials before you bind to a remote address:
@@ -135,6 +145,7 @@ docker compose -f apps/gphotos-lister/docker-compose.yml up
 ```
 
 Mount a source directory and a writable destination directory to use local copies inside a container.
+Set `GPHOTOS_SOURCE` and `GPHOTOS_DESTINATION` to the paths inside the container.
 
 ## Environment variables
 

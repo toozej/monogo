@@ -20,12 +20,13 @@
         <div><label for="prefix">Prefix (optional)</label><input id="prefix" name="prefix" value="{{.Defaults.Prefix}}" placeholder="Before each filename"></div>
         <div><label for="suffix">Suffix (optional)</label><input id="suffix" name="suffix" value="{{.Defaults.Suffix}}" placeholder="After each filename, including its extension"></div>
       </div>
-      <label class="check"><input id="copy" name="copy" type="checkbox" {{if .Defaults.Copy}}checked{{end}}>Copy matching local files</label>
+      <label class="check"><input id="copy" name="copy" type="checkbox" {{if and .Defaults.Source .Defaults.Destination}}{{if .Defaults.Copy}}checked{{end}}{{else}}disabled{{end}}>Copy matching local files</label>
+      {{if not (and .Defaults.Source .Defaults.Destination)}}<p>Set the source and destination directories on the server to enable local copies.</p>{{end}}
       <fieldset id="copy-fields" hidden>
         <legend>Local copy settings</legend>
-        <p>Paths refer to this server. The app searches subdirectories and keeps original filenames. Copies overwrite existing destination files by default.</p>
-        <label for="source">Source directory</label><input id="source" name="source" value="{{.Defaults.Source}}" placeholder="/photos/originals">
-        <label for="destination">Destination directory</label><input id="destination" name="destination" value="{{.Defaults.Destination}}" placeholder="/photos/selected">
+        <p>The server configuration sets these paths. The app searches subdirectories and keeps original filenames. Copies overwrite existing destination files by default.</p>
+        <label for="source">Source directory</label><input id="source" name="source" value="{{.Defaults.Source}}" readonly>
+        <label for="destination">Destination directory</label><input id="destination" name="destination" value="{{.Defaults.Destination}}" readonly>
         <label class="check"><input id="no-overwrite" type="checkbox" {{if .Defaults.NoOverwrite}}checked{{end}}>Skip existing destination files</label>
       </fieldset>
       <button id="submit" type="submit">Create filename list</button>

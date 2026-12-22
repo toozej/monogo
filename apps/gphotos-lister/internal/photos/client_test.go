@@ -163,6 +163,54 @@ func TestRedirectPolicy(t *testing.T) {
 	}
 }
 
+func TestNavigateUsesAllowedOrigins(t *testing.T) {
+	for _, target := range []string{
+		"https://photos.google.com/share/album%2Bname?key=a%2Bb&other=%2F",
+		"https://photos.app.goo.gl/short?",
+		"https://photos.google.com//share/album?key=%40evil.test",
+	} {
+		session := &publicSession{client: &http.Client{Transport: transportFunc(func(r *http.Request) (*http.Response, error) {
+			if r.URL.String() != target {
+				t.Errorf("request URL = %q, want %q", r.URL.String(), target)
+			}
+			return response(http.StatusOK, publicPage), nil
+		})}}
+		if _, err := session.Navigate(context.Background(), target); err != nil {
+			t.Fatal(err)
+		}
+	}
+	session := &publicSession{client: &http.Client{Transport: transportFunc(func(r *http.Request) (*http.Response, error) {
+		t.Fatalf("sent request to forbidden URL %q", r.URL)
+		return nil, nil
+	})}}
+	for _, target := range []string{
+		"http://photos.google.com/share/album",
+		"https://photos.google.com.evil.test/share/album",
+		"https://photos.google.com@evil.test/share/album",
+		"https://photos.google.com:443/share/album",
+		"https://127.0.0.1/share/album",
+		"//evil.test/share/album",
+	} {
+		if _, err := session.Navigate(context.Background(), target); err == nil {
+			t.Errorf("accepted forbidden URL %q", target)
+		}
+	}
+}
+
+func TestNavigateRejectsExternalRedirect(t *testing.T) {
+	client := &Client{Timeout: time.Second, transport: transportFunc(func(r *http.Request) (*http.Response, error) {
+		if r.URL.Host != "photos.app.goo.gl" {
+			t.Fatalf("followed redirect to %s", r.URL.Host)
+		}
+		reply := response(http.StatusFound, "")
+		reply.Header.Set("Location", "https://127.0.0.1/share/album")
+		return reply, nil
+	})}
+	if _, err := client.LikedFilenames(context.Background(), "https://photos.app.goo.gl/short"); err == nil {
+		t.Fatal("accepted external redirect")
+	}
+}
+
 type errorReader struct{}
 
 func (errorReader) Read([]byte) (int, error) { return 0, errors.New("read failed") }

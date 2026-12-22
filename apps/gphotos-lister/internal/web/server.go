@@ -125,14 +125,34 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 	r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
-	var options lister.Options
-	if err := decoder.Decode(&options); err != nil {
+	var submitted lister.Options
+	if err := decoder.Decode(&submitted); err != nil {
 		http.Error(w, "Invalid request body", http.StatusBadRequest)
 		return
 	}
 	if err := decoder.Decode(new(any)); !errors.Is(err, io.EOF) {
 		http.Error(w, "Send one JSON object", http.StatusBadRequest)
 		return
+	}
+	if submitted.Copy {
+		if s.Config.Source == "" || s.Config.Destination == "" {
+			http.Error(w, "Configure source and destination directories on the server to enable copies", http.StatusBadRequest)
+			return
+		}
+		if (submitted.Source != "" && submitted.Source != s.Config.Source) ||
+			(submitted.Destination != "" && submitted.Destination != s.Config.Destination) {
+			http.Error(w, "Use the source and destination directories configured on the server", http.StatusBadRequest)
+			return
+		}
+	}
+	options := lister.Options{
+		Album:       submitted.Album,
+		Prefix:      submitted.Prefix,
+		Suffix:      submitted.Suffix,
+		Copy:        submitted.Copy,
+		Source:      s.Config.Source,
+		Destination: s.Config.Destination,
+		NoOverwrite: submitted.NoOverwrite,
 	}
 	if err := options.Validate(); err != nil {
 		http.Error(w, err.Error(), http.StatusBadRequest)

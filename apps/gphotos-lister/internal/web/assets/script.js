@@ -7,8 +7,6 @@ const submit = document.getElementById('submit');
 let listText = '';
 function updateCopyFields() {
   copyFields.hidden = !copy.checked;
-  document.getElementById('source').required = copy.checked;
-  document.getElementById('destination').required = copy.checked;
 }
 copy.addEventListener('change', updateCopyFields);
 updateCopyFields();
