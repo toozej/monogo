@@ -254,6 +254,33 @@ nfpms:
         - statically-linked-binary
         - changelog-file-missing-in-native-package
 
+nix:
+  - name: trails-completionist
+    repository:
+      owner: toozej
+      name: nix-packages
+    skip_upload: "true"
+    homepage: https://github.com/toozej/monogo
+    description: >-
+      Golang application to parse a list of trails, then display a searchable HTML table for ease of tracking completion of trails.
+    license: gpl3Only
+    url_template: 'https://github.com/toozej/monogo/releases/download/{{ envOrDefault "MONOGO_RELEASE_TAG" .Tag }}/{{ .ArtifactName }}'
+    install: |
+      install -Dm755 trails-completionist $out/bin/trails-completionist
+
+aurs:
+  - name: trails-completionist-bin
+    homepage: https://github.com/toozej/monogo
+    description: >-
+      Golang application to parse a list of trails, then display a searchable HTML table for ease of tracking completion of trails.
+    license: GPL-3.0-only
+    git_url: ssh://aur@aur.archlinux.org/trails-completionist-bin.git
+    private_key: '{{ envOrDefault "AUR_KEY" "" }}'
+    skip_upload: "true"
+    url_template: 'https://github.com/toozej/monogo/releases/download/{{ envOrDefault "MONOGO_RELEASE_TAG" .Tag }}/{{ .ArtifactName }}'
+    package: |
+      install -Dm755 "trails-completionist" "$pkgdir/usr/bin/trails-completionist"
+
 homebrew_casks:
   - # Cask names become both the filename and the Ruby cask token, which
     # Homebrew requires to match and to be lower-case.

@@ -216,6 +216,33 @@ nfpms:
         - statically-linked-binary
         - changelog-file-missing-in-native-package
 
+nix:
+  - name: sports2messenger
+    repository:
+      owner: toozej
+      name: nix-packages
+    skip_upload: "true"
+    homepage: https://github.com/toozej/monogo
+    description: >-
+      Send sports scores and game updates to subscribed users
+    license: gpl3Only
+    url_template: 'https://github.com/toozej/monogo/releases/download/{{ envOrDefault "MONOGO_RELEASE_TAG" .Tag }}/{{ .ArtifactName }}'
+    install: |
+      install -Dm755 sports2messenger $out/bin/sports2messenger
+
+aurs:
+  - name: sports2messenger-bin
+    homepage: https://github.com/toozej/monogo
+    description: >-
+      Send sports scores and game updates to subscribed users
+    license: GPL-3.0-only
+    git_url: ssh://aur@aur.archlinux.org/sports2messenger-bin.git
+    private_key: '{{ envOrDefault "AUR_KEY" "" }}'
+    skip_upload: "true"
+    url_template: 'https://github.com/toozej/monogo/releases/download/{{ envOrDefault "MONOGO_RELEASE_TAG" .Tag }}/{{ .ArtifactName }}'
+    package: |
+      install -Dm755 "sports2messenger" "$pkgdir/usr/bin/sports2messenger"
+
 homebrew_casks:
   - # Cask names become both the filename and the Ruby cask token, which
     # Homebrew requires to match and to be lower-case.

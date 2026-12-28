@@ -17,6 +17,7 @@
         <div class="avatar-stage"><img src="{{$.Base}}assets/avatars/{{.Slug}}.png" alt="{{.Name}} avatar" width="600" height="600" loading="{{if eq .Slug "golang-starter"}}eager{{else}}lazy{{end}}" decoding="async"></div>
         <div class="app-detail">
           <h2>{{.Name}}</h2>
+          {{if .Version}}<a href="{{$.Repo}}/releases/tag/apps/{{.Slug}}/{{.Version}}">{{.Version}}</a>{{else}}<span>Unreleased</span>{{end}}
           <p>{{.Description}}</p>
           <div class="app-links">
             <a class="primary-link" href="{{$.Base}}docs/{{.Directory}}/">Read Go docs <span aria-hidden="true">↗</span></a>

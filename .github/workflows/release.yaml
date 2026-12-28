@@ -29,6 +29,7 @@ jobs:
       packages: write
       id-token: write
       attestations: write
+      artifact-metadata: write
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -142,6 +143,29 @@ jobs:
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-checksums: ./dist/${{ steps.release.outputs.app }}/digests.txt
+      - name: Verify release provenance
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIST: dist/${{ steps.release.outputs.app }}
+        run: |
+          cd "$DIST"
+          test -s checksums.txt
+          test -s digests.txt
+          sha256sum -c checksums.txt
+          verify() {
+            gh attestation verify "$1" --repo "$GITHUB_REPOSITORY" \
+              --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yaml" \
+              --source-ref "$GITHUB_REF" --source-digest "$GITHUB_SHA"
+          }
+          while read -r hash file; do
+            verify "${file#\*}"
+          done < checksums.txt
+          while read -r hash image; do
+            if [[ $image == toozej/* ]]; then
+              image="docker.io/$image"
+            fi
+            verify "oci://${image%@*}@sha256:${hash#sha256:}"
+          done < digests.txt
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: goreleaser-${{ steps.release.outputs.app }}-dist
@@ -163,6 +187,9 @@ jobs:
         with:
           name: goreleaser-${{ needs.goreleaser.outputs.app }}-dist
           path: ./dist/${{ needs.goreleaser.outputs.app }}
+      - name: Generate MacPorts package
+        run: make macports APP=${{ needs.goreleaser.outputs.app }} VERSION=${{ needs.goreleaser.outputs.version_tag
+          }}
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -172,6 +199,14 @@ jobs:
             "${{ needs.goreleaser.outputs.app_tag }}" \
             "${{ needs.goreleaser.outputs.version_tag }}" \
             "dist/${{ needs.goreleaser.outputs.app }}"
+
+      - name: Publish Nix, MacPorts and AUR packages
+        env:
+          PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
+          AUR_KEY: ${{ secrets.AUR_KEY }}
+          AUR_KNOWN_HOSTS: ${{ secrets.AUR_KNOWN_HOSTS }}
+        run: bash scripts/publish-packages.sh "${{ needs.goreleaser.outputs.app }}" "${{ needs.goreleaser.outputs.version_tag
+          }}"
 
   publish_homebrew_cask:
     runs-on: ubuntu-latest

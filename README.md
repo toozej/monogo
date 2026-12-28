@@ -401,3 +401,16 @@ This behavior lets you iterate and fix release issues.
 Use `--retry-failed` to trigger apps again when their tags exist but their releases did not complete.
 Use `--preflight` to run `make release-test APP=<app>` before the helper tags each app.
 Run `scripts/cutover-release-apps.py --help` for all options.
+
+## Release packages
+
+The Release workflow verifies file and container provenance before it creates each GitHub release.
+GoReleaser renders Nix expressions and AUR packages from the release archives.
+Set the GitHub Actions secret `PACKAGES_TOKEN` with write access to `toozej/nix-packages` and `toozej/macports`.
+Set `AUR_KEY` to the SSH private key for the AUR package account.
+Set `AUR_KNOWN_HOSTS` to the verified known_hosts entry for aur.archlinux.org.
+The workflow skips each destination that has no credential.
+
+For apps with a universal macOS archive, run `make macports APP=golang-starter VERSION=v1.2.3` after the build.
+The target writes `dist/golang-starter/macports/Portfile`.
+To install from that directory, run `sudo port install`.

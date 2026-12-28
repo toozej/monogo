@@ -42,6 +42,7 @@ type app struct {
 	Description string `yaml:"description"`
 	Directory   string `yaml:"-"`
 	Avatar      string `yaml:"-"`
+	Version     string `yaml:"-"`
 	Slug        string `yaml:"-"`
 }
 
@@ -155,6 +156,7 @@ func loadApps() ([]app, error) {
 		}
 		a.Avatar = a.Directory + "/img/avatar.png"
 		a.Slug = path.Base(a.Directory)
+		a.Version = os.Getenv("APP_VERSION_" + strings.ReplaceAll(a.Slug, "-", "_"))
 		apps = append(apps, a)
 	}
 	if len(apps) == 0 {
