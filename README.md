@@ -407,9 +407,19 @@ Run `scripts/cutover-release-apps.py --help` for all options.
 The Release workflow verifies file and container provenance before it creates each GitHub release.
 GoReleaser renders Nix expressions and AUR packages from the release archives.
 Set the GitHub Actions secret `PACKAGES_TOKEN` with write access to `toozej/nix-packages` and `toozej/macports`.
-Set `AUR_KEY` to the SSH private key for the AUR package account.
-Set `AUR_KNOWN_HOSTS` to the verified known_hosts entry for aur.archlinux.org.
-The workflow skips each destination that has no credential.
+The workflow skips GitHub package uploads when you omit `PACKAGES_TOKEN`.
+
+AUR publishing is on hold while new account registration is closed.
+GoReleaser still generates the package files locally with `skip_upload: "true"`.
+The release workflow ignores AUR credentials.
+
+Before you enable uploads, follow the [AUR submission guidelines](https://wiki.archlinux.org/title/AUR_submission_guidelines).
+
+1. Check each app for conflicts with official packages and existing AUR packages.
+2. Review the license, dependencies, archive URLs and checksums for each package.
+3. Test the `PKGBUILD` in a clean Arch environment.
+4. Compare `.SRCINFO` with the output of `makepkg --printsrcinfo`.
+5. Configure the publisher to push both files to the AUR repository's `master` branch.
 
 For apps with a universal macOS archive, run `make macports APP=golang-starter VERSION=v1.2.3` after the build.
 The target writes `dist/golang-starter/macports/Portfile`.

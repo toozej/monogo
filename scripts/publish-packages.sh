@@ -47,10 +47,6 @@ publish() {
 	git clone --depth 1 "$remote" "$repo"
 	install -D -m644 "$source" "$repo/$target"
 	git -C "$repo" add -- "$target"
-	if [[ $target == PKGBUILD ]]; then
-		install -m644 "$dist/aur/$name-bin.srcinfo" "$repo/.SRCINFO"
-		git -C "$repo" add .SRCINFO
-	fi
 	if ! git -C "$repo" diff --cached --quiet; then
 		git -C "$repo" -c user.name=toozej -c user.email=toozej@users.noreply.github.com commit -m "Update $app to $tag"
 		git -C "$repo" push origin HEAD
@@ -65,11 +61,4 @@ if [[ -n ${PACKAGES_TOKEN:-} ]]; then
 	if [[ -f "$dist/macports/Portfile" ]]; then
 		publish https://github.com/toozej/macports.git "$dist/macports/Portfile" "devel/$name/Portfile"
 	fi
-fi
-if [[ -n ${AUR_KEY:-} ]]; then
-	printf '%s\n' "$AUR_KEY" > "$scratch/key"
-	chmod 600 "$scratch/key"
-	printf '%s\n' "${AUR_KNOWN_HOSTS:?Supply the verified AUR host key}" > "$scratch/known_hosts"
-	export GIT_SSH_COMMAND="ssh -o UserKnownHostsFile=$scratch/known_hosts -o StrictHostKeyChecking=yes -i $scratch/key -o IdentitiesOnly=yes"
-	publish "ssh://aur@aur.archlinux.org/$name-bin.git" "$dist/aur/$name-bin.pkgbuild" PKGBUILD
 fi

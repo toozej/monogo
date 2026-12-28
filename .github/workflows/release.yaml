@@ -200,11 +200,9 @@ jobs:
             "${{ needs.goreleaser.outputs.version_tag }}" \
             "dist/${{ needs.goreleaser.outputs.app }}"
 
-      - name: Publish Nix, MacPorts and AUR packages
+      - name: Publish Nix and MacPorts packages
         env:
           PACKAGES_TOKEN: ${{ secrets.PACKAGES_TOKEN }}
-          AUR_KEY: ${{ secrets.AUR_KEY }}
-          AUR_KNOWN_HOSTS: ${{ secrets.AUR_KNOWN_HOSTS }}
         run: bash scripts/publish-packages.sh "${{ needs.goreleaser.outputs.app }}" "${{ needs.goreleaser.outputs.version_tag
           }}"
 
