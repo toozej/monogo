@@ -254,6 +254,33 @@ nfpms:
         - statically-linked-binary
         - changelog-file-missing-in-native-package
 
+nix:
+  - name: notes-courier
+    repository:
+      owner: toozej
+      name: nix-packages
+    skip_upload: "true"
+    homepage: https://github.com/toozej/monogo
+    description: >-
+      Move notes from Simplenote, Memos, or Obsidian to Memos, Obsidian, Hugo, or go-vite
+    license: gpl3Only
+    url_template: 'https://github.com/toozej/monogo/releases/download/{{ envOrDefault "MONOGO_RELEASE_TAG" .Tag }}/{{ .ArtifactName }}'
+    install: |
+      install -Dm755 notes-courier $out/bin/notes-courier
+
+aurs:
+  - name: notes-courier-bin
+    homepage: https://github.com/toozej/monogo
+    description: >-
+      Move notes from Simplenote, Memos, or Obsidian to Memos, Obsidian, Hugo, or go-vite
+    license: GPL-3.0-only
+    git_url: ssh://aur@aur.archlinux.org/notes-courier-bin.git
+    private_key: '{{ envOrDefault "AUR_KEY" "" }}'
+    skip_upload: "true"
+    url_template: 'https://github.com/toozej/monogo/releases/download/{{ envOrDefault "MONOGO_RELEASE_TAG" .Tag }}/{{ .ArtifactName }}'
+    package: |
+      install -Dm755 "notes-courier" "$pkgdir/usr/bin/notes-courier"
+
 homebrew_casks:
   - # Cask names become both the filename and the Ruby cask token, which
     # Homebrew requires to match and to be lower-case.

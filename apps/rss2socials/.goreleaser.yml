@@ -216,6 +216,33 @@ nfpms:
         - statically-linked-binary
         - changelog-file-missing-in-native-package
 
+nix:
+  - name: rss2socials
+    repository:
+      owner: toozej
+      name: nix-packages
+    skip_upload: "true"
+    homepage: https://github.com/toozej/monogo
+    description: >-
+      Watches a RSS feed for new posts, then announces them on Mastodon
+    license: gpl3Only
+    url_template: 'https://github.com/toozej/monogo/releases/download/{{ envOrDefault "MONOGO_RELEASE_TAG" .Tag }}/{{ .ArtifactName }}'
+    install: |
+      install -Dm755 rss2socials $out/bin/rss2socials
+
+aurs:
+  - name: rss2socials-bin
+    homepage: https://github.com/toozej/monogo
+    description: >-
+      Watches a RSS feed for new posts, then announces them on Mastodon
+    license: GPL-3.0-only
+    git_url: ssh://aur@aur.archlinux.org/rss2socials-bin.git
+    private_key: '{{ envOrDefault "AUR_KEY" "" }}'
+    skip_upload: "true"
+    url_template: 'https://github.com/toozej/monogo/releases/download/{{ envOrDefault "MONOGO_RELEASE_TAG" .Tag }}/{{ .ArtifactName }}'
+    package: |
+      install -Dm755 "rss2socials" "$pkgdir/usr/bin/rss2socials"
+
 homebrew_casks:
   - # Cask names become both the filename and the Ruby cask token, which
     # Homebrew requires to match and to be lower-case.

@@ -254,6 +254,33 @@ nfpms:
         - statically-linked-binary
         - changelog-file-missing-in-native-package
 
+nix:
+  - name: terranotate
+    repository:
+      owner: toozej
+      name: nix-packages
+    skip_upload: "true"
+    homepage: https://github.com/toozej/monogo
+    description: >-
+      Terraform Comment Parser and Validator
+    license: gpl3Only
+    url_template: 'https://github.com/toozej/monogo/releases/download/{{ envOrDefault "MONOGO_RELEASE_TAG" .Tag }}/{{ .ArtifactName }}'
+    install: |
+      install -Dm755 terranotate $out/bin/terranotate
+
+aurs:
+  - name: terranotate-bin
+    homepage: https://github.com/toozej/monogo
+    description: >-
+      Terraform Comment Parser and Validator
+    license: GPL-3.0-only
+    git_url: ssh://aur@aur.archlinux.org/terranotate-bin.git
+    private_key: '{{ envOrDefault "AUR_KEY" "" }}'
+    skip_upload: "true"
+    url_template: 'https://github.com/toozej/monogo/releases/download/{{ envOrDefault "MONOGO_RELEASE_TAG" .Tag }}/{{ .ArtifactName }}'
+    package: |
+      install -Dm755 "terranotate" "$pkgdir/usr/bin/terranotate"
+
 homebrew_casks:
   - # Cask names become both the filename and the Ruby cask token, which
     # Homebrew requires to match and to be lower-case.
