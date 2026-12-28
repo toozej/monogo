@@ -90,11 +90,11 @@ func rootCmdPreRun(cmd *cobra.Command, args []string) {
 }
 
 // commandRequiresConfig reports whether a command needs runtime service
-// configuration. Cobra completion and manpage generation are build-time
-// metadata and must work without provider credentials.
+// configuration. The version, completion, and man commands work without
+// provider credentials.
 func commandRequiresConfig(cmd *cobra.Command) bool {
 	for command := cmd; command != nil; command = command.Parent() {
-		if command.Name() == "completion" || command.Name() == "man" {
+		if command.Name() == "completion" || command.Name() == "man" || command.Name() == "version" {
 			return false
 		}
 	}

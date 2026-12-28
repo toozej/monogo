@@ -1,0 +1,50 @@
+---
+name: Weekly Package Installation
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Test one app. Leave this field empty to test all released apps.
+        required: false
+        type: string
+  schedule:
+    - cron: "37 5 * * 3"
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    name: Install on ${{ matrix.distro }}
+    runs-on: ${{ matrix.runner || 'ubuntu-latest' }}
+    continue-on-error: ${{ matrix.optional || false }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        distro: [debian, fedora, ubuntu, alma, rocky, arch, alpine, nix, bazzite]
+        include:
+          - distro: windows
+            runner: windows-latest
+            optional: true
+          - distro: macos
+            runner: macos-latest
+            optional: true
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.2
+      - name: Verify and install release packages
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DISTRO: ${{ matrix.distro }}
+          SELECTED_APP: ${{ inputs.app }}
+        run: |
+          args=(--os "$DISTRO")
+          if [[ -n "$SELECTED_APP" ]]; then
+            args+=(--app "$SELECTED_APP")
+          fi
+          python3 scripts/test-package-install.py "${args[@]}"

@@ -82,38 +82,25 @@ func TestRootCmdPreRun(t *testing.T) {
 	}
 }
 
-func TestCompletionCommandDoesNotRequireConfig(t *testing.T) {
+func TestMetadataCommandsDoNotRequireConfig(t *testing.T) {
 	t.Setenv("MUSIC_CLIENT", "")
 	t.Setenv("SPOTIFY_CLIENT_ID", "")
 	t.Setenv("SPOTIFY_CLIENT_SECRET", "")
 	t.Setenv("SPOTIFY_REDIRECT_URI", "")
 	t.Setenv("YOUTUBEMUSIC_COOKIE", "")
 
-	rootCmd.SetArgs([]string{"completion", "bash"})
 	rootCmd.SetOut(io.Discard)
 	t.Cleanup(func() {
 		rootCmd.SetArgs(nil)
 		rootCmd.SetOut(os.Stdout)
 	})
 
-	assert.NoError(t, rootCmd.Execute())
-}
-
-func TestManCommandDoesNotRequireConfig(t *testing.T) {
-	t.Setenv("MUSIC_CLIENT", "")
-	t.Setenv("SPOTIFY_CLIENT_ID", "")
-	t.Setenv("SPOTIFY_CLIENT_SECRET", "")
-	t.Setenv("SPOTIFY_REDIRECT_URI", "")
-	t.Setenv("YOUTUBEMUSIC_COOKIE", "")
-
-	rootCmd.SetArgs([]string{"man"})
-	rootCmd.SetOut(io.Discard)
-	t.Cleanup(func() {
-		rootCmd.SetArgs(nil)
-		rootCmd.SetOut(os.Stdout)
-	})
-
-	assert.NoError(t, rootCmd.Execute())
+	for _, args := range [][]string{{"completion", "bash"}, {"man"}, {"version"}} {
+		t.Run(args[0], func(t *testing.T) {
+			rootCmd.SetArgs(args)
+			assert.NoError(t, rootCmd.Execute())
+		})
+	}
 }
 
 func TestInit(t *testing.T) {

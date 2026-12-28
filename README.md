@@ -69,6 +69,35 @@ make pre-commit-install
 
 `APP` defaults to `golang-starter`, so `make test` and `make local-build` work for the starter app.
 
+### Test release packages
+
+Start Docker. Install Python 3.9 or later, curl, and the GitHub CLI.
+Authenticate with `gh auth login`. Run `make cosign-install` if you need Cosign.
+
+```bash
+make package-install-test APP=golang-starter DISTRO=debian
+make package-install-test APP=golang-starter
+make package-install-test
+```
+
+By default, this target tests all configured apps with a stable GitHub release on all nine Linux images.
+It selects the highest published `apps/<app>/vX.Y.Z` version for each app.
+Cosign verifies the checksum file against the release workflow and the exact tag.
+The script checks the SHA-256 digest before installation.
+It checks the JSON output of `version` against the tag and checks `--help` for usage and the version command.
+
+Use `DISTRO=debian`, `ubuntu`, `fedora`, `alma`, `rocky`, `bazzite`, or `alpine` to test one DEB, RPM, or APK installation.
+Bazzite uses DNF5 to install the RPM inside the container.
+The script uses Bash, gzip, and the Crane and Arch Linux images to merge Bazzite’s layers for Docker overlay2.
+The test keeps the system commands, libraries, configuration, and RPM database that the installation needs.
+For `arch` and `nix`, the test installs the verified Linux archive through pacman or a Nix profile.
+Docker runs each test in a new Linux AMD64 container.
+
+The [weekly workflow](.github/workflows/weekly-package-install.yaml) runs on Wednesday at 05:37 UTC.
+You can also start it manually for one app or all released apps.
+The optional Windows and macOS jobs install the executable from the verified archive in a temporary directory.
+To run either test locally, use `DISTRO=windows` or `DISTRO=macos` on the corresponding host.
+
 ## App website and Go documentation
 
 The GitHub Pages site provides an interactive app directory and generated Go documentation.

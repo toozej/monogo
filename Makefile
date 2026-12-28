@@ -11,6 +11,7 @@ MAKEFLAGS += --no-builtin-rules
 APPS := $(sort $(patsubst apps/%/app.yaml,%,$(wildcard apps/*/app.yaml)))
 APP ?= golang-starter
 PACKAGE ?=
+DISTRO ?=
 PAGES_DIR ?= $(CURDIR)/out/pages
 # Optional Markdown file for docs-check. Empty or missing paths check all docs.
 export FILE ?=
@@ -209,6 +210,10 @@ templates-check: pre-reqs goreleaser-install ## Render and check generated confi
 vet: local-vet ## Run goimports and go vet for APP
 
 test: local-test ## Run Go tests for APP
+
+.PHONY: package-install-test
+package-install-test: ## Test the latest signed releases. Set DISTRO or APP to limit the test.
+	python3 scripts/test-package-install.py $(if $(DISTRO),--os "$(DISTRO)") $(if $(filter command line environment,$(origin APP)),--app "$(APP)")
 
 build: docker-build ## Build APP Docker image
 
