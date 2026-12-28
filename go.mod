@@ -7,7 +7,7 @@ require (
 	github.com/Masterminds/semver/v3 v3.5.0
 	github.com/PuerkitoBio/goquery v1.14.0
 	github.com/TheHippo/podcastindex v1.0.0
-	github.com/antchfx/xmlquery v1.5.2
+	github.com/antchfx/xmlquery v1.6.0
 	github.com/blacktop/go-termimg v0.1.26
 	github.com/blushft/go-diagrams v0.0.0-20250322201119-d91ac4ca5de4
 	github.com/bmatcuk/doublestar/v4 v4.10.7
@@ -20,7 +20,7 @@ require (
 	github.com/glebarez/sqlite v1.11.0
 	github.com/go-echarts/go-echarts/v2 v2.7.3
 	github.com/go-git/go-billy/v5 v5.9.2
-	github.com/go-git/go-git/v5 v5.19.4
+	github.com/go-git/go-git/v5 v5.19.5
 	github.com/go-telegram-bot-api/telegram-bot-api v4.6.4+incompatible
 	github.com/gobeam/stringy v0.0.7
 	github.com/gofrs/uuid/v5 v5.5.1
@@ -54,13 +54,13 @@ require (
 	github.com/swaggo/gin-swagger v1.6.1
 	github.com/swaggo/http-swagger/v2 v2.0.2
 	github.com/swaggo/swag v1.16.6
-	github.com/tirthpatell/threads-go v1.14.0
+	github.com/tirthpatell/threads-go v1.15.0
 	github.com/tkrajina/gpxgo v1.5.1
 	github.com/twpayne/go-gpx v1.5.0
 	github.com/zmb3/spotify/v2 v2.4.3
 	go.mau.fi/whatsmeow v0.0.0-20261209130540-c9d56b97bb4c
 	go.uber.org/zap v1.28.0
-	golang.org/x/crypto v0.61.0
+	golang.org/x/crypto v0.62.0
 	golang.org/x/image v0.49.0
 	golang.org/x/net v0.65.0
 	golang.org/x/oauth2 v0.38.0
@@ -78,7 +78,7 @@ require (
 	github.com/KyleBanks/depth v1.2.1 // indirect
 	github.com/agext/levenshtein v1.2.3 // indirect
 	github.com/andybalholm/cascadia v1.3.5 // indirect
-	github.com/antchfx/xpath v1.3.9 // indirect
+	github.com/antchfx/xpath v1.4.0 // indirect
 	github.com/apparentlymart/go-textseg/v15 v15.0.0 // indirect
 	github.com/apparentlymart/go-textseg/v17 v17.0.1 // indirect
 	github.com/awalterschulze/gographviz v2.0.3+incompatible // indirect
