@@ -19,8 +19,8 @@ install_package() {
 		rpm -qf "/usr/bin/$binary"
 		;;
 	bazzite)
-		# Docker has no running OSTree daemon. DNF5 can resolve the RPM's git dependency.
-		dnf5 install -y --setopt=install_weak_deps=False "$asset"
+		# The reduced Bazzite image omits DNF5 plugins, including systemd-inhibit.
+		dnf5 --no-plugins install -y --setopt=install_weak_deps=False "$asset"
 		rpm -qf "/usr/bin/$binary"
 		;;
 	alpine)
