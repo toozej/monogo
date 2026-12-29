@@ -692,7 +692,7 @@ mutation-test: app-check gremlins-install ## Run APP mutation testing using go-g
 	@echo "Running mutation tests for $(APP)..."
 	# A reversed loop increment can exhaust the runner's memory. Limit each mutant.
 	@set -e; for pkg in $(APP_PACKAGES); do \
-		gremlins unleash --test-memory-limit 1G -E "vendor/" $$pkg; \
+		gremlins unleash --test-memory-limit 1536M -E "vendor/" $$pkg; \
 	done
 	@echo "Mutation testing completed"
 
