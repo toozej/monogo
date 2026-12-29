@@ -248,6 +248,14 @@ make local-iterate APP=golang-starter
 make docker-build APP=golang-starter
 ```
 
+### Test a Docker image
+
+Run `make docker-structure-test APP=golang-starter` with Docker running.
+Make builds the runtime image and installs the pinned [Container Structure Test](https://github.com/GoogleContainerTools/container-structure-test) tool.
+The tests check the entrypoint, user, project license, and any port or working directory that the app specifies.
+They also run the binary with `version` inside the container.
+CI runs the same target for each app in the test matrix.
+
 ### Generated Configs
 
 Install the prerequisites. Regenerate the configs:

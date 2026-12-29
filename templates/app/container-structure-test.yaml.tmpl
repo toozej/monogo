@@ -1,0 +1,20 @@
+{{- $app := ds "app" -}}
+schemaVersion: "2.0.0"
+metadataTest:
+  entrypoint: ["/go/bin/{{ $app.binary }}"]
+  user: "65532:65532"
+{{- if index $app "port" }}
+  exposedPorts: ["{{ $app.port }}"]
+{{- end }}
+{{- if index $app "workDir" }}
+  workdir: "{{ $app.workDir }}"
+{{- end }}
+fileExistenceTests:
+  - name: Project license
+    path: /usr/share/doc/{{ $app.binary }}/copyright
+    shouldExist: true
+commandTests:
+  - name: Run the image health check
+    command: /go/bin/{{ $app.binary }}
+    args: ["version"]
+    exitCode: 0

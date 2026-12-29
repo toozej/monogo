@@ -92,7 +92,10 @@ install_tools() {
 				esac
 			fi
 			chmod 0755 "${temporary}/binary"
-			"${temporary}/binary" --version
+			case "${name}" in
+			container-structure-test) "${temporary}/binary" version ;;
+			*) "${temporary}/binary" --version ;;
+			esac
 			mv "${temporary}/binary" "${TOOLS_BIN}/${name}"
 			printf '%s\n' "${stamp_contents}" >"${stamp}"
 		)

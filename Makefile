@@ -352,6 +352,14 @@ docker-test: generate ## Run go test for APP in Docker
 docker-test-no-generate: app-check
 	docker build --progress=plain --target test -f $(CURDIR)/$(APP_DIR)/Dockerfile -t $(IMAGE_AUTHOR)/$(IMAGE_NAME):$(IMAGE_TAG) .
 
+.PHONY: docker-structure-test
+docker-structure-test: docker-build container-structure-test-install ## Test the final APP Docker image
+	@set -e; \
+	tmpdir=$$(mktemp -d); \
+	trap 'rm -rf "$$tmpdir"' EXIT; \
+	gomplate -d "app=$(APP_CONFIG)" -f templates/app/container-structure-test.yaml.tmpl -o "$$tmpdir/test.yaml"; \
+	container-structure-test test --image "$(IMAGE_AUTHOR)/$(IMAGE_NAME):$(IMAGE_TAG)" --config "$$tmpdir/test.yaml"
+
 docker-build: generate ## Build APP Docker image
 	$(MAKE) docker-build-no-generate APP=$(APP)
 
