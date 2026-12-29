@@ -31,6 +31,8 @@ include_verbatim = false
 # these source URLs. Verified in the 2026-10-25 CI run:
 # https://github.com/toozej/monogo/actions/runs/40233032724
 exclude = [
+    # Remove this exception when Docker Hub publishes the first rss2socials image.
+    '^https://hub[.]docker[.]com/r/toozej/rss2socials$',
     '^https://stackoverflow\.com/a/60675491$',
     '^https://golang\.cafe/blog/how-to-upgrade-golang-dependencies$',
     '^https://2amsecurity\.substack\.com/p/threat-modeling-github-how-vulnerable$',

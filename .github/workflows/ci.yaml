@@ -135,15 +135,7 @@ jobs:
       - name: Run tests
         run: make test APP=${{ matrix.app }}
       - name: Run mutation testing
-        # Mutation testing re-runs the full test suite once per generated mutant,
-        # so restrict it to the weekly scheduled run and manual dispatch rather
-        # than every push/PR to keep routine CI fast.
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
         run: make mutation-test APP=${{ matrix.app }}
-      - name: Smoke-test pinned mutation tooling
-        if: github.event_name == 'pull_request' && matrix.app == 'golang-starter'
-        # Exercise one small real package on PRs; retain the full weekly matrix.
-        run: make mutation-test APP=golang-starter APP_PACKAGES=./pkg/urlsafe
       - name: Report licenses
         run: make licenses APP=${{ matrix.app }}
 

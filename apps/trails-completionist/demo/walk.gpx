@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<gpx version="1.1" creator="MonoGo demo" xmlns="http://www.topografix.com/GPX/1/1">
+  <!-- Sample walk along City of Portland inventory segment 4891. -->
+  <trk><name>Wildwood Trail</name><trkseg>
+    <trkpt lat="45.5126405" lon="-122.7132973"><time>2026-01-01T12:00:00Z</time></trkpt>
+    <trkpt lat="45.5126069" lon="-122.7132021"><time>2026-01-01T12:00:01Z</time></trkpt>
+    <trkpt lat="45.5125780" lon="-122.7131053"><time>2026-01-01T12:00:02Z</time></trkpt>
+    <trkpt lat="45.5125540" lon="-122.7130072"><time>2026-01-01T12:00:03Z</time></trkpt>
+    <trkpt lat="45.5125360" lon="-122.7129162"><time>2026-01-01T12:00:04Z</time></trkpt>
+    <trkpt lat="45.5125219" lon="-122.7128245"><time>2026-01-01T12:00:05Z</time></trkpt>
+    <trkpt lat="45.5125171" lon="-122.7127860"><time>2026-01-01T12:00:06Z</time></trkpt>
+    <trkpt lat="45.5125069" lon="-122.7126750"><time>2026-01-01T12:00:07Z</time></trkpt>
+    <trkpt lat="45.5125023" lon="-122.7125637"><time>2026-01-01T12:00:08Z</time></trkpt>
+    <trkpt lat="45.5125032" lon="-122.7124522"><time>2026-01-01T12:00:09Z</time></trkpt>
+    <trkpt lat="45.5125096" lon="-122.7123409"><time>2026-01-01T12:00:10Z</time></trkpt>
+    <trkpt lat="45.5125215" lon="-122.7122301"><time>2026-01-01T12:00:11Z</time></trkpt>
+    <trkpt lat="45.5125389" lon="-122.7121200"><time>2026-01-01T12:00:12Z</time></trkpt>
+    <trkpt lat="45.5125617" lon="-122.7120109"><time>2026-01-01T12:00:13Z</time></trkpt>
+    <trkpt lat="45.5125899" lon="-122.7119031"><time>2026-01-01T12:00:14Z</time></trkpt>
+    <trkpt lat="45.5126323" lon="-122.7117612"><time>2026-01-01T12:00:15Z</time></trkpt>
+    <trkpt lat="45.5127300" lon="-122.7114485"><time>2026-01-01T12:00:16Z</time></trkpt>
+    <trkpt lat="45.5128334" lon="-122.7111376"><time>2026-01-01T12:00:17Z</time></trkpt>
+    <trkpt lat="45.5129467" lon="-122.7108169"><time>2026-01-01T12:00:18Z</time></trkpt>
+    <trkpt lat="45.5130518" lon="-122.7105280"><time>2026-01-01T12:00:19Z</time></trkpt>
+  </trkseg></trk>
+</gpx>

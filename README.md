@@ -11,42 +11,104 @@
 MonoGo is a [Golang](https://go.dev/) [monorepo](https://en.wikipedia.org/wiki/Monorepo) with a common pipeline to update, build, test, and release applications.
 It also provides a scaffold to quickly create a new application.
 
-## Install an App with Homebrew
+Browse the [MonoGo app directory and Go documentation](https://toozej.github.io/monogo/) on GitHub Pages.
 
-Released MonoGo apps are available as Homebrew casks from the
-[`toozej/homebrew-tap`](https://github.com/toozej/homebrew-tap) repository. For
-example, install `files2prompt` with:
+## Installation
+
+The examples use `files2prompt`. For another app, check its README for the binary name and requirements.
+For example, `github-readme-gen` installs as `readme-gen`.
+
+<details>
+<summary>Homebrew</summary>
+
+Homebrew adds the [MonoGo tap](https://github.com/toozej/homebrew-tap) when you use the full cask name.
 
 ```bash
 brew install --cask toozej/tap/files2prompt
 ```
 
-Replace `files2prompt` with the app's binary name (for example, use
-`readme-gen` for the `github-readme-gen` app). Homebrew automatically adds the
-tap when you use the fully qualified cask name.
+</details>
 
-| App | Badges | Description |
-| --- | --- | --- |
-| [`golang-starter`](apps/golang-starter/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/golang-starter) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Starter app for this Go monorepo. |
-| [`files2prompt`](apps/files2prompt/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/files2prompt) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | LLM prompt generator from local files. |
-| [`ghreleases2rss`](apps/ghreleases2rss/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/ghreleases2rss) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Subscribe to GitHub project releases in an RSS reader. |
-| [`go-castctl`](apps/go-castctl/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/go-castctl) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Cast web video to a TV or watch it in a local browser. |
-| [`go-find-liquor`](apps/go-find-liquor/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/go-find-liquor) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Go Find Liquor in Oregon. |
-| [`go-get-releases`](apps/go-get-releases/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/go-get-releases) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Archive and verify stable release packages from GitHub, GitLab, Codeberg, and Tangled. |
-| [`go-listen`](apps/go-listen/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/go-listen) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Web app that searches for artists and adds their top songs to Spotify playlists. |
-| [`go-sort-out-gh-actions`](apps/go-sort-out-gh-actions/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/go-sort-out-gh-actions) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Finds outdated GitHub Actions runtimes and can notify, update, pin, or create issues. |
-| [`gphotos-lister`](apps/gphotos-lister/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) | List filenames of photos with album hearts and copy local originals. |
-| [`gotts-it`](apps/gotts-it/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/gotts-it) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Go-based text-to-speech tool. |
-| [`kmhd2playlist`](apps/kmhd2playlist/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/kmhd2playlist) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Syncs songs from KMHD jazz radio to Spotify playlists. |
-| [`lego-stego`](apps/lego-stego/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/lego-stego) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Go-based CLI tool for steganography. |
-| [`notes-courier`](apps/notes-courier/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/notes-courier) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Moves notes between Simplenote, Memos, Obsidian, Hugo, and go-vite. |
-| [`photos2map`](apps/photos2map/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/photos2map) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Generates GPX maps from photo EXIF data. |
-| [`podgrab`](apps/podgrab/README.md) | ![Build Status](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/podgrab) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Manages podcasts on your server. Downloads and archives episodes and includes a player. |
-| [`RSSFFS`](apps/RSSFFS/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/rssffs) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | RSS Feed Finder and Subscriber. |
-| [`rss2socials`](apps/rss2socials/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/rss2socials) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Watches RSS feeds for new posts and announces them on Mastodon. |
-| [`terranotate`](apps/terranotate/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/terranotate) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Terraform comment parser and validator. |
-| [`trails-completionist`](apps/trails-completionist/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/trails-completionist) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Searchable trail completion tracker. |
-| [`url2anki`](apps/url2anki/README.md) | ![CI](https://img.shields.io/github/actions/workflow/status/toozej/monogo/ci.yaml) ![Docker Pulls](https://img.shields.io/docker/pulls/toozej/url2anki) ![Downloads](https://img.shields.io/github/downloads/toozej/monogo/total) | Generate Anki flashcards from a URL. |
+<details>
+<summary>GitHub Releases</summary>
+
+1. Find the latest stable `apps/files2prompt/vX.Y.Z` tag in [MonoGo releases](https://github.com/toozej/monogo/releases).
+2. Download the archive for your operating system and processor.
+3. Extract the archive.
+4. Move the executable to a directory on your `PATH`.
+
+On Linux, you can also download a package for your distribution.
+Install the package with your package manager.
+
+</details>
+
+<details>
+<summary>Docker</summary>
+
+Select a Docker badge in the app table to open the Docker Hub page.
+Pull the image and check the available commands.
+
+```bash
+docker pull toozej/files2prompt:latest
+docker run --rm toozej/files2prompt:latest --help
+```
+
+</details>
+
+<details>
+<summary>Build from source</summary>
+
+Install Git, Go, Make, and sudo.
+Run these commands to install the binary in `/usr/local/bin`.
+
+```bash
+git clone https://github.com/toozej/monogo.git
+cd monogo
+make local-install APP=files2prompt
+```
+
+Use the app directory name for `APP`.
+
+</details>
+
+## Available apps
+
+Select an app name for its README.
+Select a demo link to open the app on GitHub Pages.
+Hover over **How to run the demo** to see its command.
+You can also focus or tap the button.
+
+Run the command from the repository root with Go, Make, and Bash.
+Select a command to check its script for additional requirements.
+The `url2anki` demo also requires Python 3.
+Some demos use local examples. Others need network access or credentials.
+
+| App | Description | Docker Hub | Demo | Run locally |
+| --- | --- | --- | --- | --- |
+| [`files2prompt`](apps/files2prompt/README.md) | Generate LLM prompts from local files. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/files2prompt)](https://hub.docker.com/r/toozej/files2prompt) | [Demo](https://toozej.github.io/monogo/#app-files2prompt) | [`make demo APP=files2prompt`](apps/files2prompt/demo.sh) |
+| [`ghreleases2rss`](apps/ghreleases2rss/README.md) | Subscribe to GitHub project releases in an RSS reader. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/ghreleases2rss)](https://hub.docker.com/r/toozej/ghreleases2rss) | [Preview release feeds](https://toozej.github.io/monogo/#app-ghreleases2rss) | [`make demo APP=ghreleases2rss`](apps/ghreleases2rss/demo.sh) |
+| [`github-readme-gen`](apps/github-readme-gen/README.md) | Generate a GitHub profile README from public activity. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/github-readme-gen)](https://hub.docker.com/r/toozej/github-readme-gen) | [Render a sample profile](https://toozej.github.io/monogo/#app-github-readme-gen) | [`make demo APP=github-readme-gen`](apps/github-readme-gen/demo.sh) |
+| [`go-castctl`](apps/go-castctl/README.md) | Cast web video to a TV or watch it in a local browser. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/go-castctl)](https://hub.docker.com/r/toozej/go-castctl) | [Send a page to a simulated TV](https://toozej.github.io/monogo/#app-go-castctl) | [`make demo APP=go-castctl`](apps/go-castctl/demo.sh) |
+| [`go-find-liquor`](apps/go-find-liquor/README.md) | Find liquor in Oregon. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/go-find-liquor)](https://hub.docker.com/r/toozej/go-find-liquor) | [Filter sample stores by stock and distance](https://toozej.github.io/monogo/#app-go-find-liquor) | [`make demo APP=go-find-liquor`](apps/go-find-liquor/demo.sh) |
+| [`go-get-releases`](apps/go-get-releases/README.md) | Archive and verify stable release packages from GitHub, GitLab, Codeberg, and Tangled. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/go-get-releases)](https://hub.docker.com/r/toozej/go-get-releases) | [Demo](https://toozej.github.io/monogo/#app-go-get-releases) | [`make demo APP=go-get-releases`](apps/go-get-releases/demo.sh) |
+| [`go-listen`](apps/go-listen/README.md) | Web app that searches for artists and adds their top songs to Spotify playlists. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/go-listen)](https://hub.docker.com/r/toozej/go-listen) | [Extract artists from a concert lineup](https://toozej.github.io/monogo/#app-go-listen) | [`make demo APP=go-listen`](apps/go-listen/demo.sh) |
+| [`go-sort-out-gh-actions`](apps/go-sort-out-gh-actions/README.md) | Finds outdated GitHub Actions runtimes and can notify, update, pin, or create issues. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/go-sort-out-gh-actions)](https://hub.docker.com/r/toozej/go-sort-out-gh-actions) | [Demo](https://toozej.github.io/monogo/#app-go-sort-out-gh-actions) | [`make demo APP=go-sort-out-gh-actions`](apps/go-sort-out-gh-actions/demo.sh) |
+| [`golang-starter`](apps/golang-starter/README.md) | Starter app for this Go monorepo. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/golang-starter)](https://hub.docker.com/r/toozej/golang-starter) | [Demo](https://toozej.github.io/monogo/#app-golang-starter) | [`make demo APP=golang-starter`](apps/golang-starter/demo.sh) |
+| [`gotts-it`](apps/gotts-it/README.md) | Go-based text-to-speech tool. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/gotts-it)](https://hub.docker.com/r/toozej/gotts-it) | [Demo](https://toozej.github.io/monogo/#app-gotts-it) | [`make demo APP=gotts-it`](apps/gotts-it/demo.sh) |
+| [`gphotos-lister`](apps/gphotos-lister/README.md) | List filenames of photos with album hearts and copy local originals. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/gphotos-lister)](https://hub.docker.com/r/toozej/gphotos-lister) | [Demo](https://toozej.github.io/monogo/#app-gphotos-lister) | [`make demo APP=gphotos-lister`](apps/gphotos-lister/demo.sh) |
+| [`kmhd2playlist`](apps/kmhd2playlist/README.md) | Syncs songs from KMHD jazz radio to Spotify playlists. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/kmhd2playlist)](https://hub.docker.com/r/toozej/kmhd2playlist) | [Parse a sample radio playlist](https://toozej.github.io/monogo/#app-kmhd2playlist) | [`make demo APP=kmhd2playlist`](apps/kmhd2playlist/demo.sh) |
+| [`lego-stego`](apps/lego-stego/README.md) | Go-based CLI tool for steganography. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/lego-stego)](https://hub.docker.com/r/toozej/lego-stego) | [Demo](https://toozej.github.io/monogo/#app-lego-stego) | [`make demo APP=lego-stego`](apps/lego-stego/demo.sh) |
+| [`notes-courier`](apps/notes-courier/README.md) | Moves notes between Simplenote, Memos, Obsidian, Hugo, and go-vite. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/notes-courier)](https://hub.docker.com/r/toozej/notes-courier) | [Demo](https://toozej.github.io/monogo/#app-notes-courier) | [`make demo APP=notes-courier`](apps/notes-courier/demo.sh) |
+| [`photos2map`](apps/photos2map/README.md) | Generates GPX maps from photo EXIF data. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/photos2map)](https://hub.docker.com/r/toozej/photos2map) | [Demo](https://toozej.github.io/monogo/#app-photos2map) | [`make demo APP=photos2map`](apps/photos2map/demo.sh) |
+| [`podgrab`](apps/podgrab/README.md) | Manages podcasts on your server. Downloads and archives episodes and includes a player. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/podgrab)](https://hub.docker.com/r/toozej/podgrab) | [Read podcast subscriptions from OPML](https://toozej.github.io/monogo/#app-podgrab) | [`make demo APP=podgrab`](apps/podgrab/demo.sh) |
+| [`rss2socials`](apps/rss2socials/README.md) | Share RSS posts on Mastodon, Bluesky, and Threads. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/rss2socials)](https://hub.docker.com/r/toozej/rss2socials) | [Filter duplicate posts and drafts](https://toozej.github.io/monogo/#app-rss2socials) | [`make demo APP=rss2socials`](apps/rss2socials/demo.sh) |
+| [`RSSFFS`](apps/RSSFFS/README.md) | RSS Feed Finder and Subscriber. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/rssffs)](https://hub.docker.com/r/toozej/rssffs) | [Discover a feed on a sample news site](https://toozej.github.io/monogo/#app-RSSFFS) | [`make demo APP=RSSFFS`](apps/RSSFFS/demo.sh) |
+| [`sports2messenger`](apps/sports2messenger/README.md) | Send sports scores and game updates to subscribers. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/sports2messenger)](https://hub.docker.com/r/toozej/sports2messenger) | [Demo](https://toozej.github.io/monogo/#app-sports2messenger) | [`make demo APP=sports2messenger`](apps/sports2messenger/demo.sh) |
+| [`terranotate`](apps/terranotate/README.md) | Terraform comment parser and validator. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/terranotate)](https://hub.docker.com/r/toozej/terranotate) | [Demo](https://toozej.github.io/monogo/#app-terranotate) | [`make demo APP=terranotate`](apps/terranotate/demo.sh) |
+| [`trails-completionist`](apps/trails-completionist/README.md) | Searchable trail completion tracker. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/trails-completionist)](https://hub.docker.com/r/toozej/trails-completionist) | [Match a sample walk](https://toozej.github.io/monogo/#app-trails-completionist) | [`make demo APP=trails-completionist`](apps/trails-completionist/demo.sh) |
+| [`url2anki`](apps/url2anki/README.md) | Generate Anki flashcards from a URL. | [![Docker pulls](https://img.shields.io/docker/pulls/toozej/url2anki)](https://hub.docker.com/r/toozej/url2anki) | [Export a sample glossary to CSV](https://toozej.github.io/monogo/#app-url2anki) | [`make demo APP=url2anki`](apps/url2anki/demo.sh) |
+
+## Developer guide
 
 `golang-starter` is the starter app in this Go monorepo. It keeps shared repository concerns at the root while each app lives under `apps/<app>`.
 
@@ -55,7 +117,7 @@ The manifests in `tools/go-tools.tsv` and `tools/binary-tools.tsv` pin the versi
 Templates in `templates/app` generate app-local Docker and GoReleaser files.
 Templates in `templates/common` generate app-local Air and Compose files and root files such as `.env.sample`.
 
-## Common Commands
+### Common commands
 
 ```bash
 make list-apps
@@ -69,41 +131,14 @@ make pre-commit-install
 
 `APP` defaults to `golang-starter`, so `make test` and `make local-build` work for the starter app.
 
-### Test release packages
+The [CI workflow](.github/workflows/ci.yaml) runs unit tests and mutation tests for each app.
 
-Start Docker. Install Python 3.9 or later, curl, and the GitHub CLI.
-Authenticate with `gh auth login`. Run `make cosign-install` if you need Cosign.
-
-```bash
-make package-install-test APP=golang-starter DISTRO=debian
-make package-install-test APP=golang-starter
-make package-install-test
-```
-
-By default, this target tests all configured apps with a stable GitHub release on all nine Linux images.
-It selects the highest published `apps/<app>/vX.Y.Z` version for each app.
-Cosign verifies the checksum file against the release workflow and the exact tag.
-The script checks the SHA-256 digest before installation.
-It checks the JSON output of `version` against the tag and checks `--help` for usage and the version command.
-
-Use `DISTRO=debian`, `ubuntu`, `fedora`, `alma`, `rocky`, `bazzite`, or `alpine` to test one DEB, RPM, or APK installation.
-Bazzite uses DNF5 to install the RPM inside the container.
-The script uses Bash, gzip, and the Crane and Arch Linux images to merge Bazzite’s layers for Docker overlay2.
-The test keeps the system commands, libraries, configuration, and RPM database that the installation needs.
-For `arch` and `nix`, the test installs the verified Linux archive through pacman or a Nix profile.
-Docker runs each test in a new Linux AMD64 container.
-
-The [weekly workflow](.github/workflows/weekly-package-install.yaml) runs on Wednesday at 05:37 UTC.
-You can also start it manually for one app or all released apps.
-The optional Windows and macOS jobs install the executable from the verified archive in a temporary directory.
-To run either test locally, use `DISTRO=windows` or `DISTRO=macos` on the corresponding host.
-
-## App website and Go documentation
+### App website and Go documentation
 
 The GitHub Pages site provides an interactive app directory and generated Go documentation.
 See the [site guide](site/README.md) for local builds and browser tests.
 
-## Documentation Checks
+### Documentation Checks
 
 Vale checks prose in Markdown files. The `tools/go-tools.tsv` manifest pins its Go package version.
 The shared installer for Go tools installs Vale.
@@ -198,7 +233,7 @@ The hooks check the Markdown files that pre-commit selects. CI runs both full
 documentation checks as separate Make steps and skips duplicate hook runs.
 Network access is necessary for the first installation and each synchronization of Vale styles.
 
-## Dev Container
+### Dev Container
 
 Open the repository in a Dev Container to get the pinned Go toolchain and Node and Python support for pre-commit.
 The container provides an isolated Docker daemon for the repository's Docker targets. The first creation runs `make pre-commit-install`, which installs
@@ -213,7 +248,7 @@ make local-iterate APP=golang-starter
 make docker-build APP=golang-starter
 ```
 
-## Generated Configs
+### Generated Configs
 
 Install the prerequisites. Regenerate the configs:
 
@@ -234,7 +269,7 @@ For normal per-app differences, change values in `apps/<app>/app.yaml`. Shared G
 See [docs/app-configuration.md](docs/app-configuration.md) for the full `app.yaml` field reference.
 The reference covers CGO builds (`cgoEnabled`), runtime image selection (`runtimeImage`), and exposed ports (`port`).
 
-## Repository Tooling
+### Repository Tooling
 
 The `tools/go-tools.tsv` manifest declares Go-based development tools and pins their versions.
 The installer puts each tool independently into `.tools/bin` as `package@version`.
@@ -246,7 +281,7 @@ revisions, regenerate app configs, and validate the updated toolchain. The
 scheduled tool autoupdate workflow runs the same target and opens a PR only when
 the update produces repository changes.
 
-## Create a New App
+### Create a New App
 
 Run the scaffold script to clone the `golang-starter` app into a new app directory and wire it into CI:
 
@@ -277,7 +312,7 @@ It updates shared automation, such as the CI matrix and Dependabot Docker entrie
 Review `git status` afterward.
 Remove the extra references from documentation, dashboards, and secret stores.
 
-## Import Current Services
+### Import Current Services
 
 Import a Go service with its Git history. `APP=owner/repo` defaults to `github.com/owner/repo`; include a hostname to import from another VCS host:
 
@@ -320,7 +355,7 @@ Use `IMPORT_ARGS=--metadata-only` if a separate step already migrated the app co
 This option tells the importer to collect release metadata, import source tags, and write `app.yaml`.
 It also updates workflow and Dependabot entries and regenerates app-local config.
 
-## Release Model
+### Releases and publishing
 
 This repository uses GoReleaser OSS with independent release tags for each app: `apps/<app>/vX.Y.Z`.
 A push of this tag triggers the [release workflow](.github/workflows/release.yaml).
@@ -331,7 +366,7 @@ The workflow creates a clean `vX.Y.Z` tag locally so GoReleaser can parse the ve
 It disables GoReleaser's SCM release creation.
 It creates the real GitHub release at `apps/<app>/vX.Y.Z` with `gh`.
 
-### Reproducible builds and the Homebrew cask
+#### Reproducible builds and the Homebrew cask
 
 Each app's archives are byte-for-byte identical across independent builds for each architecture.
 The build uses `-trimpath` and sets `mod_timestamp` to the commit timestamp.
@@ -352,7 +387,7 @@ Because the cask and uploaded archives come from one build, the cask's checksum 
 Do not add a second GoReleaser run to publish the cask.
 A new build on another runner previously caused `brew upgrade` SHA-256 mismatches.
 
-### Trigger a release of a specific app
+#### Trigger a release of a specific app
 
 The recommended path computes the next version and pushes the tag for you:
 
@@ -374,7 +409,7 @@ git push origin apps/url2anki/v0.1.0
 
 Before a release, validate the GoReleaser config and build a snapshot locally with `make release-test APP=url2anki`.
 
-### Automatic releases for Go dependency updates
+#### Automatic releases for Go dependency updates
 
 When you push root `go.mod` or `go.sum` changes to `main`, the
 `Release Go dependency updates` workflow runs `make release-all TYPE=patch`.
@@ -388,7 +423,7 @@ release builds. The workflow serializes runs and does not cancel an active relea
 Tags point to the commit with dependency updates.
 If you repeat a completed run, it creates another patch release for each app.
 
-### Delete a bad release
+#### Delete a bad release
 
 To remove a release published in error, such as a wrong version, broken assets, or an old cask with a checksum mismatch:
 
@@ -401,7 +436,7 @@ Each step checks for the release or tag and skips it if it is already absent.
 You must pass `VERSION` explicitly as `vX.Y.Z`. The command does not compute a default value.
 Afterward, create a fresh release with `make release`, or recreate and push the same tag to rebuild that version.
 
-### Weekly Docker refresh
+#### Weekly Docker refresh
 
 The [workflow for weekly Docker refresh](.github/workflows/weekly-docker-refresh.yaml) runs on a schedule or on demand through **Run workflow** and `workflow_dispatch`.
 For each app with a published `apps/<app>/vX.Y.Z` tag, it checks out that exact released commit.
@@ -411,7 +446,7 @@ It preserves the released source and version. It does not create a GitHub releas
 The workflow skips apps whose latest tag predates the monorepo cutover and reports an error.
 Release these apps again from the monorepo before the workflow can refresh them.
 
-### First-time monorepo cutover
+#### First-time monorepo cutover
 
 Apps imported from their own repos (via `make import`) still carry only their original-repo tags, which point at pre-monorepo commits. To publish the first monorepo release for every imported app in one pass, use the idempotent helper:
 
@@ -431,20 +466,20 @@ Use `--retry-failed` to trigger apps again when their tags exist but their relea
 Use `--preflight` to run `make release-test APP=<app>` before the helper tags each app.
 Run `scripts/cutover-release-apps.py --help` for all options.
 
-## Release packages
+#### Publish packages
 
-The Release workflow verifies file and container provenance before it creates each GitHub release.
+The release workflow verifies the origin of the files and container images before it creates each GitHub release.
 GoReleaser renders Nix expressions and AUR packages from the release archives.
 Set the GitHub Actions secret `PACKAGES_TOKEN` with write access to `toozej/nix-packages` and `toozej/macports`.
 The workflow skips GitHub package uploads when you omit `PACKAGES_TOKEN`.
 
-AUR publishing is on hold while new account registration is closed.
+The project suspends AUR uploads while the AUR blocks new registrations.
 GoReleaser still generates the package files locally with `skip_upload: "true"`.
 The release workflow ignores AUR credentials.
 
 Before you enable uploads, follow the [AUR submission guidelines](https://wiki.archlinux.org/title/AUR_submission_guidelines).
 
-1. Check each app for conflicts with official packages and existing AUR packages.
+1. Check each app for conflicts with official packages and packages already in the AUR.
 2. Review the license, dependencies, archive URLs and checksums for each package.
 3. Test the `PKGBUILD` in a clean Arch environment.
 4. Compare `.SRCINFO` with the output of `makepkg --printsrcinfo`.
@@ -453,3 +488,32 @@ Before you enable uploads, follow the [AUR submission guidelines](https://wiki.a
 For apps with a universal macOS archive, run `make macports APP=golang-starter VERSION=v1.2.3` after the build.
 The target writes `dist/golang-starter/macports/Portfile`.
 To install from that directory, run `sudo port install`.
+
+#### Test release packages
+
+Start Docker. Install Python 3.9 or later, curl, and the GitHub CLI.
+Authenticate with `gh auth login`. Run `make cosign-install` if you need Cosign.
+
+```bash
+make package-install-test APP=golang-starter DISTRO=debian
+make package-install-test APP=golang-starter
+make package-install-test
+```
+
+By default, this target tests all configured apps with a stable GitHub release on all nine Linux images.
+It selects the highest published `apps/<app>/vX.Y.Z` version for each app.
+Cosign verifies the checksum file against the release workflow and the exact tag.
+The script checks the SHA-256 digest before installation.
+It checks the JSON output of `version` against the tag and checks `--help` for usage and the version command.
+
+Use `DISTRO=debian`, `ubuntu`, `fedora`, `alma`, `rocky`, `bazzite`, or `alpine` to test one DEB, RPM, or APK installation.
+Bazzite uses DNF5 to install the RPM inside the container.
+The script uses Bash, gzip, and the Crane and Arch Linux images to merge Bazzite’s layers for Docker overlay2.
+The test keeps the system commands, libraries, configuration, and RPM database that the installation needs.
+For `arch` and `nix`, the test installs the verified Linux archive through pacman or a Nix profile.
+Docker runs each test in a new Linux AMD64 container.
+
+The [weekly workflow](.github/workflows/weekly-package-install.yaml) runs on Wednesday at 05:37 UTC.
+You can also start it manually for one app or all released apps.
+The optional Windows and macOS jobs install the executable from the verified archive in a temporary directory.
+Use `DISTRO=windows` on Windows or `DISTRO=macos` on macOS to run the test locally.

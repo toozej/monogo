@@ -22,6 +22,13 @@
           <div class="app-links">
             <a class="primary-link" href="{{$.Base}}docs/{{.Directory}}/">Read Go docs <span aria-hidden="true">↗</span></a>
             <a class="secondary-link" href="{{$.Repo}}/tree/main/{{.Directory}}">View code <span aria-hidden="true">↗</span></a>
+            <div class="demo">
+              <button type="button" class="demo-trigger" aria-describedby="demo-{{.Slug}}">How to run the demo</button>
+              <div class="demo-panel" id="demo-{{.Slug}}">
+                Install Go, Make, and Bash. Run this command from the repository root.
+                <code>make demo APP={{.Slug}}</code>
+              </div>
+            </div>
           </div>
         </div>
       </article>{{end}}

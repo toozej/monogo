@@ -85,6 +85,20 @@ for (const name of selected) {
       await page.waitForFunction(() => Array.from(document.querySelectorAll('.app-slide img')).every(img => img.complete && img.naturalWidth > 0));
       assert.equal(await page.locator('.app-slide .primary-link').count(), appNames.length);
       assert.equal(await page.locator('.app-slide .secondary-link').count(), appNames.length);
+      for (const app of appNames) {
+        assert.equal(await page.locator(`#app-${app} .demo-panel code`).textContent(), `make demo APP=${app}`);
+      }
+      const trigger = page.locator('#app-golang-starter .demo-trigger');
+      const panel = page.locator('#demo-golang-starter');
+      assert.equal(await panel.isVisible(), false);
+      if (profile.options.hasTouch) await trigger.tap();
+      else await trigger.hover();
+      await panel.waitFor({ state: 'visible' });
+      await trigger.focus();
+      await page.mouse.move(0, 0);
+      assert.ok(await panel.isVisible());
+      await page.locator('#carousel').focus();
+      await panel.waitFor({ state: 'hidden' });
       await page.locator('#next').click();
       await centered(page, ids[initial + 1]);
       await page.locator('#previous').click();

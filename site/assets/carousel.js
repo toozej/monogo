@@ -72,6 +72,9 @@
     event.preventDefault();
   });
   slides.forEach((slide, index) => {
+    const demo = slide.querySelector('.demo-trigger');
+    // Safari does not focus buttons on tap.
+    demo.addEventListener('click', () => demo.focus({ preventScroll: true }));
     slide.querySelector('.avatar-stage').addEventListener('click', () => center(index));
   });
   jumps.forEach((jump, index) => jump.addEventListener('click', (event) => {

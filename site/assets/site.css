@@ -62,6 +62,11 @@ img { display: block; max-width: 100%; }
 .primary-link:hover { background: var(--accent); border-color: var(--accent); color: var(--white); }
 .secondary-link { border: 1px solid #b4c4b6; background: transparent; color: var(--ink); }
 .secondary-link:hover { background: #e1ebe0; }
+.demo { width: 100%; position: relative; }
+.demo-trigger { border: 0; background: transparent; color: var(--accent); cursor: pointer; text-decoration: underline; text-underline-offset: .2em; padding: 8px; }
+.demo-panel { display: none; position: absolute; inset: auto 0 100%; padding: 14px; border-radius: 14px; background: var(--ink); color: var(--white); font-size: .9rem; box-shadow: 0 6px 20px #17372f26; }
+.demo-panel code { display: block; margin-top: 8px; overflow-wrap: anywhere; user-select: all; }
+.demo:hover .demo-panel, .demo:focus-within .demo-panel { display: block; }
 .app-directory { max-width: 1140px; margin: 24px auto 50px; padding: 28px 5% 0; border-top: 1px solid var(--line); }
 .section-heading { display: flex; align-items: baseline; gap: 10px; justify-content: space-between; margin-bottom: 20px; }
 .section-heading h2 { font-size: clamp(1.45rem, 3.6vw, 2.4rem); letter-spacing: -.055em; line-height: 1.1; margin: 0; }

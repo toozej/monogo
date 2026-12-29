@@ -31,6 +31,7 @@ class DemoTests(unittest.TestCase):
             "trails_portland_inventory_example.geojson",
         ]:
             shutil.copy2(APP / name, self.app / name)
+        shutil.copytree(APP / "demo", self.app / "demo")
         self.archive = self.root / "fixture.osm.gz"
         self.archive.write_bytes(
             gzip.compress(
@@ -53,6 +54,7 @@ class DemoTests(unittest.TestCase):
 import json,os,pathlib,sys
 with open(os.environ['DEMO_TEST_RUN_LOG'],'a') as log: log.write(json.dumps(sys.argv[1:])+'\\n')
 for flag in ['--checklistFile','--htmlFile','--reportFile']:
+ if not sys.argv[sys.argv.index(flag)+1]: continue
  path=pathlib.Path(sys.argv[sys.argv.index(flag)+1])
  path.write_text('demo output\\n')
 """,
@@ -110,8 +112,29 @@ else:
             else []
         )
 
+    def test_default_uses_only_bundled_inputs_and_exits(self):
+        self.launch(env={**self.env, "SERVE": "true", "SERVE_ADDRESS": "0.0.0.0:3000"})
+        args = self.entries(self.run_log)[0]
+        self.assertEqual(args[0], "full")
+        for flag in [
+            "--inputFile",
+            "--osmRegionFile",
+            "--boundaryFile",
+            "--reportFile",
+        ]:
+            self.assertEqual(args[args.index(flag) + 1], "")
+        self.assertEqual(
+            args[args.index("--inventoryFile") + 1],
+            str(self.app / "trails_portland_inventory_example.geojson"),
+        )
+        self.assertEqual(args[args.index("--trackFiles") + 1], str(self.app / "demo"))
+        self.assertIn("--serve=false", args)
+        self.assertFalse(self.download_log.exists())
+        self.assertFalse((self.output / "osm-audit.json").exists())
+        self.assertFalse((self.output / "data").exists())
+
     def test_build_download_inputs_and_cache_with_empty_tracks(self):
-        self.launch("--no-serve")
+        self.launch("--portland")
         args = self.entries(self.run_log)[0]
         self.assertEqual(args[0], "full")
         self.assertEqual(
@@ -124,21 +147,21 @@ else:
         )
         self.assertEqual(args[args.index("--trackFiles") + 1], "")
         self.assertIn("--serve=false", args)
-        self.assertEqual(args[args.index("--serveAddress") + 1], "0.0.0.0:3000")
+        self.assertEqual(args[args.index("--serveAddress") + 1], "127.0.0.1:3000")
         self.assertTrue((self.app / "tracks").is_dir())
         self.assertEqual(len(self.entries(self.build_log)), 1)
         self.assertEqual(len(self.entries(self.download_log)), 2)
         self.assertFalse(list((self.output / "data").glob(".demo-download.*")))
-        self.launch("--no-serve")
+        self.launch("--portland")
         self.assertEqual(len(self.entries(self.download_log)), 2)
         self.launch("--no-serve", "--refresh")
         self.assertEqual(len(self.entries(self.download_log)), 4)
 
-    def test_nested_uppercase_gpx_and_default_server(self):
+    def test_nested_uppercase_gpx_and_optional_server(self):
         tracks = self.root / "custom tracks"
         (tracks / "nested").mkdir(parents=True)
         (tracks / "nested" / "walk.GPX").write_text("fixture")
-        self.launch("--tracks-dir", str(tracks))
+        self.launch("--serve", "--tracks-dir", str(tracks))
         args = self.entries(self.run_log)[0]
         self.assertEqual(args[args.index("--trackFiles") + 1], str(tracks))
         self.assertIn("--serve=true", args)
@@ -147,26 +170,26 @@ else:
         tracks = self.app / "tracks"
         tracks.mkdir()
         (tracks / "walk.TCX").write_text("fixture")
-        self.launch("--no-serve", env={**self.env, "BIN": str(self.root / "mock-app")})
+        self.launch("--portland", env={**self.env, "BIN": str(self.root / "mock-app")})
         self.assertFalse(self.build_log.exists())
         args = self.entries(self.run_log)[0]
         self.assertEqual(args[args.index("--trackFiles") + 1], str(tracks))
 
     def test_listen_address_environment_and_flag_override(self):
-        self.launch("--no-serve", env={**self.env, "SERVE_ADDRESS": "127.0.0.1:3001"})
+        self.launch("--serve", env={**self.env, "SERVE_ADDRESS": "127.0.0.1:3001"})
         args = self.entries(self.run_log)[-1]
         self.assertEqual(args[args.index("--serveAddress") + 1], "127.0.0.1:3001")
         self.launch(
-            "--no-serve",
             "--listen-address",
             "192.168.1.20:3002",
             env={**self.env, "SERVE_ADDRESS": "127.0.0.1:3001"},
         )
         args = self.entries(self.run_log)[-1]
         self.assertEqual(args[args.index("--serveAddress") + 1], "192.168.1.20:3002")
+        self.assertIn("--serve=true", args)
 
     def test_failed_refresh_retains_cache_and_removes_partial_downloads(self):
-        self.launch("--no-serve")
+        self.launch("--portland")
         original = (self.output / "data" / "Portland.osm.gz").read_bytes()
         result = self.launch(
             "--refresh", check=False, env={**self.env, "DEMO_TEST_DOWNLOAD_FAIL": "1"}

@@ -12,56 +12,46 @@ It optionally converts a directory of TCX trail files to GPX to simplify input.
 
 ## Local demo
 
-Run the complete demo from the repository root:
+Run the demo from the repository root with Go, Make, and Bash.
 
 ```sh
-./apps/trails-completionist/demo.sh
-```
-
-The script builds the app and downloads the Portland OSM extract and official city boundary.
-It processes both included example inputs and listens on **0.0.0.0:3000** by default.
-
-Open the page at **http://127.0.0.1:3000** on the host computer.
-From another LAN computer, open `http://HOST-LAN-IP:3000` with the host computer's LAN address.
-
-The wildcard address includes all IPv4 interfaces. It does not restrict clients to private IP ranges.
-Place GPX files in `apps/trails-completionist/tracks/` before you run the demo.
-
-The script processes nested directories and converts TCX activities to GPX when present.
-An empty tracks directory still produces the inventory demo.
-
-Press `Ctrl+C` to stop the server.
-
-The first OSM download is approximately 153 MiB. Later runs reuse downloaded data and the parsed OSM cache.
-Results remain in `out/trails-completionist-demo/`: `checklist.md`, `trails.html`, and `osm-audit.json`.
-The `data/` subdirectory contains the downloaded extract and boundary.
-Go, make, curl, gzip, and Python 3 must be available.
-
-```sh
-# The root Make target also builds the app and runs the demo.
 make demo APP=trails-completionist
-
-# Limit the demo to the host computer.
-SERVE_ADDRESS=127.0.0.1:3000 make demo APP=trails-completionist
-
-# Use a specific LAN interface and port.
-./apps/trails-completionist/demo.sh --listen-address 192.168.1.20:3000
-
-# Generate files without starting a server.
-./apps/trails-completionist/demo.sh --no-serve
-
-# Use another activity directory or download fresh data.
-./apps/trails-completionist/demo.sh --tracks-dir /path/to/activities --refresh
 ```
 
-Use `--output-dir DIR` to choose another output directory. Relative custom paths resolve from your current directory.
-`--listen-address HOST:PORT` overrides `SERVE_ADDRESS` for the demo.
+The demo matches a sample GPX walk against eight local trail segments.
+It writes the results and exits. It requires no map download or web server.
 
-The app's normal `serve` command defaults to `127.0.0.1:3000`.
-Use `--serveAddress 0.0.0.0:3000` or `SERVE_ADDRESS` to enable LAN access outside the demo.
+Open `out/trails-completionist-demo/trails.html` in your browser.
+Read `checklist.md` in the same directory to see which trail the walk covers.
 
-If LAN access still fails, check whether the host firewall permits inbound TCP connections on the configured port.
-The script also works when invoked by its absolute path from another directory.
+### Optional server and Portland audit
+
+```sh
+# Serve the local sample at http://127.0.0.1:3000.
+./apps/trails-completionist/demo.sh --serve
+
+# Download the Portland map and city boundary. Generate the OSM audit.
+./apps/trails-completionist/demo.sh --portland
+
+# Run the Portland audit and serve the page on a specific LAN interface.
+./apps/trails-completionist/demo.sh --portland --listen-address 192.168.1.20:3000
+```
+
+Press `Ctrl+C` to stop the server. The `--listen-address` option overrides `SERVE_ADDRESS`.
+Use `--no-serve` to disable the server.
+
+The Portland audit requires curl, gzip, and Python 3.
+The first OSM download is approximately 153 MiB. The demo caches the downloads in `out/trails-completionist-demo/data/`.
+Use `--refresh` to download the files again and run the audit.
+The audit uses both example inventories and writes `osm-audit.json` beside the checklist.
+
+In Portland mode, put your GPX or TCX activities in `apps/trails-completionist/tracks/`.
+The demo searches subdirectories and converts TCX files to GPX.
+An empty directory produces an inventory only.
+
+Use `--tracks-dir DIR` to select another activity directory in either mode.
+Use `--output-dir DIR` to change the output directory.
+The script resolves relative paths from your current directory.
 
 Run `./apps/trails-completionist/demo.sh --help` to list all options.
 

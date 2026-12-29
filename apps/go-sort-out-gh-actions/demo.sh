@@ -22,18 +22,31 @@ run_check() {
 	"${BIN}" check --workflow "${WORKFLOWS}/${file}" --verbose || true
 }
 
-run_check "Passing (all current) actions"             passing-archived-actions.yaml; separator
-run_check "Failing (archived, outdated, EOL) actions" failing-archived-actions.yaml; separator
-run_check "Current and up-to-date actions"            current-actions.yaml; separator
-run_check "All archived actions"                      archived-actions.yaml; separator
-run_check "Outdated and EOL runtime actions"          outdated-eol-actions.yaml; separator
-run_check "Invalid and non-existent actions"          invalid-actions.yaml; separator
-run_check "Mixed archived, outdated, EOL, invalid"    mixed-issues.yaml; separator
-run_check "SHA-pinned and version-pinned actions"     sha-pinned-actions.yaml; separator
+if [[ -n "${GH_TOKEN:-}" || -n "${GITHUB_TOKEN:-}" ]]; then
+	run_check "Passing (all current) actions"             passing-archived-actions.yaml; separator
+	run_check "Failing (archived, outdated, EOL) actions" failing-archived-actions.yaml; separator
+	run_check "Current and up-to-date actions"            current-actions.yaml; separator
+	run_check "All archived actions"                      archived-actions.yaml; separator
+	run_check "Outdated and EOL runtime actions"          outdated-eol-actions.yaml; separator
+	run_check "Invalid and non-existent actions"          invalid-actions.yaml; separator
+	run_check "Mixed archived, outdated, EOL, invalid"    mixed-issues.yaml; separator
+	run_check "SHA-pinned and version-pinned actions"     sha-pinned-actions.yaml; separator
 
-echo "=== Demo: pinnable actions ==="
-"${BIN}" pin --workflow "${WORKFLOWS}/pinnable-actions.yaml" --verbose || true
+	echo "=== Demo: pinnable actions ==="
+	"${BIN}" pin --workflow "${WORKFLOWS}/pinnable-actions.yaml" --verbose || true
 
-separator
+	separator
+else
+	echo "Set GH_TOKEN or GITHUB_TOKEN to include GitHub checks and pin suggestions."
+	echo "Running the local workflow scan."
+	separator
+fi
 echo "=== Demo: workflow security findings ==="
-"${BIN}" scan --workflow "${WORKFLOWS}/security-issues.yaml" --min-severity high || true
+# The sample includes a Docker socket mount. The scanner returns 1 for findings.
+status=0
+findings=$("${BIN}" scan --workflow "${WORKFLOWS}/security-issues.yaml" --min-severity high) || status=$?
+printf '%s\n' "$findings"
+if [[ "$status" != 1 || "$findings" != *GHA014* ]]; then
+	echo "The scan did not report the expected Docker socket finding." >&2
+	exit 1
+fi
