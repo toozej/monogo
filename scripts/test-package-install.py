@@ -95,7 +95,7 @@ def verified_asset(directory, tag, suffix):
     return asset
 
 
-def install_native(asset, binary):
+def install_native(asset, binary, app):
     # Install only the executable from the verified archive.
     bindir = asset.parent / "bin"
     bindir.mkdir()
@@ -105,7 +105,12 @@ def install_native(asset, binary):
             data = archive.read(binary)
     else:
         with tarfile.open(asset) as archive:
-            data = archive.extractfile(binary).read()
+            # GoReleaser can name the universal macOS executable after the project.
+            name = binary if binary in archive.getnames() else app
+            member = archive.getmember(name)
+            if not member.isfile():
+                raise ValueError(f"Expected a regular file for {name} in {asset.name}")
+            data = archive.extractfile(member).read()
     path = bindir / binary
     path.write_bytes(data)
     path.chmod(0o755)
@@ -131,9 +136,10 @@ def docker_image(target):
         docker run --rm -i --platform linux/amd64 --tmpfs /rootfs:size=5g archlinux:latest sh -ec '
             cd /rootfs
             bsdtar -xf - --include bin --include lib --include lib64 --include etc --include var \
-                --include usr/bin --include usr/lib64 --exclude "usr/lib64/*/*" --include usr/lib/rpm --include usr/lib/sysimage --include usr/lib/os-release --include usr/lib/dnf5 \
+                --include usr/bin --include usr/lib64 --exclude "usr/lib64/*/*" \
+                --include usr/lib/rpm --include usr/lib/sysimage --include usr/lib/os-release \
                 --include usr/share/rpm --include usr/share/crypto-policies --include usr/share/pki \
-                --include usr/share/distribution-gpg-keys --include usr/share/dnf5 --include tmp
+                --include usr/share/dnf5 --include tmp
             bsdtar -cf - .
         ' |
         gzip -1 | docker import --platform linux/amd64 -
@@ -162,7 +168,7 @@ def test_release(target, app, tag, directory, image):
     binary = match[1]
     if target in NATIVE:
         asset = verified_asset(directory, tag, NATIVE[target])
-        executable = install_native(asset, binary)
+        executable = install_native(asset, binary, app)
         env = os.environ.copy()
         env.pop("GH_TOKEN", None)
         env.pop("GITHUB_TOKEN", None)
@@ -234,7 +240,12 @@ def main():
                 try:
                     with tempfile.TemporaryDirectory() as tmp:
                         test_release(target, app, tag, Path(tmp), image)
-                except (OSError, ValueError, subprocess.SubprocessError) as error:
+                except (
+                    KeyError,
+                    OSError,
+                    ValueError,
+                    subprocess.SubprocessError,
+                ) as error:
                     print(f"{target} {tag} failed. {error}", file=sys.stderr)
                     failed.append(f"{target}/{app}")
     if failed:
