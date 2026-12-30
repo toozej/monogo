@@ -13,9 +13,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/config"
+	"github.com/toozej/monogo/pkg/logging"
 )
 
 const (
@@ -39,8 +39,7 @@ func (f roundTripperFunc) RoundTrip(request *http.Request) (*http.Response, erro
 }
 
 func TestNewClient_WithEmptyCookie(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        "",
@@ -54,8 +53,7 @@ func TestNewClient_WithEmptyCookie(t *testing.T) {
 }
 
 func TestNewClient_WithValidCookie(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -69,8 +67,7 @@ func TestNewClient_WithValidCookie(t *testing.T) {
 }
 
 func TestNewClient_WithCookieMissingSAPISID(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        "CONSENT=YES+1; HSID=foo",
@@ -84,8 +81,7 @@ func TestNewClient_WithCookieMissingSAPISID(t *testing.T) {
 }
 
 func TestNewClient_WithAuthFile(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 	authFile := writeAuthFile(t, map[string]string{
 		"Cookie":                   testValidCookie,
 		"X-Goog-AuthUser":          "2",
@@ -107,8 +103,7 @@ func TestNewClient_WithAuthFile(t *testing.T) {
 }
 
 func TestNewClient_AuthFileRequiresCookieAndAuthUser(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	tests := []struct {
 		name    string
@@ -173,8 +168,7 @@ func TestReadAuthFileRejectsSymlinkOutsideAuthDirectory(t *testing.T) {
 }
 
 func TestClient_CreatePlaylist_UsesBrowserAuthHeaders(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 	authFile := writeAuthFile(t, map[string]string{
 		"Cookie":                   testValidCookie,
 		"X-Goog-AuthUser":          "2",
@@ -300,8 +294,7 @@ func TestResponseErrorMessage(t *testing.T) {
 }
 
 func TestClient_IsAuthenticated(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -320,8 +313,7 @@ func TestClient_IsAuthenticated(t *testing.T) {
 }
 
 func TestClient_GetAuthURL(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -334,8 +326,7 @@ func TestClient_GetAuthURL(t *testing.T) {
 }
 
 func TestClient_CompleteAuth(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -358,8 +349,7 @@ func TestClient_CompleteAuth(t *testing.T) {
 }
 
 func TestClient_CompleteAuth_EmptyCookie(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -376,8 +366,7 @@ func TestClient_CompleteAuth_EmptyCookie(t *testing.T) {
 }
 
 func TestClient_SearchArtist_NotAuthenticated(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -399,8 +388,7 @@ func TestClient_SearchArtist_NotAuthenticated(t *testing.T) {
 }
 
 func TestClient_GetArtistTopTracks_NotAuthenticated(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -421,8 +409,7 @@ func TestClient_GetArtistTopTracks_NotAuthenticated(t *testing.T) {
 }
 
 func TestClient_GetUserPlaylists_NotAuthenticated(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -443,8 +430,7 @@ func TestClient_GetUserPlaylists_NotAuthenticated(t *testing.T) {
 }
 
 func TestClient_AddTracksToPlaylist_NotAuthenticated(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -464,8 +450,7 @@ func TestClient_AddTracksToPlaylist_NotAuthenticated(t *testing.T) {
 }
 
 func TestClient_CheckTracksInPlaylist_NotAuthenticated(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -487,8 +472,7 @@ func TestClient_CheckTracksInPlaylist_NotAuthenticated(t *testing.T) {
 }
 
 func TestClient_CheckTracksInPlaylist_EmptyTrackIDs(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -509,8 +493,7 @@ func TestClient_CheckTracksInPlaylist_EmptyTrackIDs(t *testing.T) {
 }
 
 func TestClient_CreatePlaylist_NotAuthenticated(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -531,8 +514,7 @@ func TestClient_CreatePlaylist_NotAuthenticated(t *testing.T) {
 }
 
 func TestClient_AddTracksToPlaylist_EmptyTrackIDs(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,
@@ -557,8 +539,7 @@ func TestClient_NewContext(t *testing.T) {
 }
 
 func TestClient_ConcurrentIsAuthenticated(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        testValidCookie,

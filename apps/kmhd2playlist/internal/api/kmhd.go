@@ -13,7 +13,7 @@ import (
 	"strings"
 	"time"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/config"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/types"
@@ -24,7 +24,7 @@ import (
 type KMHDAPIClient struct {
 	baseURL    string
 	httpClient *http.Client
-	logger     *log.Entry
+	logger     *slog.Logger
 }
 
 // CompleteTrack represents a track object with full iTunes metadata from the JSON API.
@@ -81,7 +81,7 @@ func NewKMHDAPIClient(cfg config.KMHDConfig) *KMHDAPIClient {
 		httpClient: &http.Client{
 			Timeout: timeout,
 		},
-		logger: log.WithField("component", "kmhd_api_client"),
+		logger: slog.With("component", "kmhd_api_client"),
 	}
 }
 
@@ -91,12 +91,12 @@ func (c *KMHDAPIClient) FetchPlaylist(date time.Time) (*types.SongCollection, er
 
 	// Build the API URL with date parameter
 	apiURL := c.buildAPIURL(date)
-	c.logger.Debugf("API URL: %s", apiURL)
+	c.logger.Debug(fmt.Sprintf("API URL: %s", apiURL))
 
 	// Create HTTP request
 	req, err := http.NewRequest("GET", apiURL, nil)
 	if err != nil {
-		c.logger.WithError(err).Error("Failed to create HTTP request")
+		c.logger.With("error", err).Error("Failed to create HTTP request")
 		return nil, fmt.Errorf("failed to create HTTP request: %w", err)
 	}
 
@@ -107,11 +107,11 @@ func (c *KMHDAPIClient) FetchPlaylist(date time.Time) (*types.SongCollection, er
 	req.Header.Set("User-Agent", userAgentString)
 	req.Header.Set("Referer", c.baseURL)
 
-	c.logger.WithFields(log.Fields{
-		"user_agent": userAgentString,
-		"os":         runtime.GOOS,
-		"arch":       runtime.GOARCH,
-	}).Debug("Making API request with platform-appropriate user agent")
+	c.logger.With(
+		"user_agent", userAgentString,
+		"os", runtime.GOOS,
+		"arch", runtime.GOARCH,
+	).Debug("Making API request with platform-appropriate user agent")
 
 	// Make the HTTP request with retry logic for better Docker container reliability
 	var resp *http.Response
@@ -134,39 +134,39 @@ func (c *KMHDAPIClient) FetchPlaylist(date time.Time) (*types.SongCollection, er
 
 		if attempt < maxRetries {
 			waitTime := time.Duration(attempt) * 2 * time.Second // Exponential backoff: 2s, 4s
-			c.logger.WithFields(log.Fields{
-				"attempt":     attempt,
-				"max_retries": maxRetries,
-				"wait_time":   waitTime,
-				"error":       err,
-				"status_code": func() int {
+			c.logger.With(
+				"attempt", attempt,
+				"max_retries", maxRetries,
+				"wait_time", waitTime,
+				"error", err,
+				"status_code", func() int {
 					if resp != nil {
 						return resp.StatusCode
 					}
 					return 0
 				}(),
-			}).Warn("API request failed, retrying...")
+			).Warn("API request failed, retrying...")
 			time.Sleep(waitTime)
 		}
 	}
 
 	if err != nil {
-		c.logger.WithFields(log.Fields{
-			"duration_ms": requestDuration.Milliseconds(),
-			"attempts":    maxRetries,
-			"error":       err.Error(),
-		}).Error("API request failed after all retries")
+		c.logger.With(
+			"duration_ms", requestDuration.Milliseconds(),
+			"attempts", maxRetries,
+			"error", err.Error(),
+		).Error("API request failed after all retries")
 		return nil, fmt.Errorf("failed to make HTTP request after %d attempts: %w", maxRetries, err)
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	// Check response status
 	if resp.StatusCode != http.StatusOK {
-		c.logger.WithFields(log.Fields{
-			"status_code": resp.StatusCode,
-			"status":      resp.Status,
-			"duration_ms": requestDuration.Milliseconds(),
-		}).Error("API returned non-200 status code")
+		c.logger.With(
+			"status_code", resp.StatusCode,
+			"status", resp.Status,
+			"duration_ms", requestDuration.Milliseconds(),
+		).Error("API returned non-200 status code")
 		return nil, fmt.Errorf("API returned status %d: %s", resp.StatusCode, resp.Status)
 	}
 
@@ -174,26 +174,26 @@ func (c *KMHDAPIClient) FetchPlaylist(date time.Time) (*types.SongCollection, er
 	var apiResponse APIResponse
 	decoder := json.NewDecoder(resp.Body)
 	if err := decoder.Decode(&apiResponse); err != nil {
-		c.logger.WithFields(log.Fields{
-			"duration_ms": requestDuration.Milliseconds(),
-			"error":       err.Error(),
-		}).Error("Failed to decode JSON response from API")
+		c.logger.With(
+			"duration_ms", requestDuration.Milliseconds(),
+			"error", err.Error(),
+		).Error("Failed to decode JSON response from API")
 		return nil, fmt.Errorf("failed to decode JSON response: %w", err)
 	}
 
-	c.logger.WithFields(log.Fields{
-		"track_count": len(apiResponse),
-		"duration_ms": requestDuration.Milliseconds(),
-	}).Info("Successfully received API response")
+	c.logger.With(
+		"track_count", len(apiResponse),
+		"duration_ms", requestDuration.Milliseconds(),
+	).Info("Successfully received API response")
 
 	// Parse the response into a song collection
 	collection, err := c.parseResponse(apiResponse)
 	if err != nil {
-		c.logger.WithError(err).Error("Failed to parse API response into song collection")
+		c.logger.With("error", err).Error("Failed to parse API response into song collection")
 		return nil, fmt.Errorf("failed to parse API response: %w", err)
 	}
 
-	c.logger.Infof("Successfully parsed %d songs from KMHD API", len(collection.Songs))
+	c.logger.Info(fmt.Sprintf("Successfully parsed %d songs from KMHD API", len(collection.Songs)))
 	return collection, nil
 }
 
@@ -203,7 +203,7 @@ func (c *KMHDAPIClient) buildAPIURL(date time.Time) string {
 	// This ensures the correct date is used regardless of container timezone
 	pacificTZ, err := time.LoadLocation("America/Los_Angeles")
 	if err != nil {
-		c.logger.WithError(err).Warn("Failed to load Pacific timezone, using local time")
+		c.logger.With("error", err).Warn("Failed to load Pacific timezone, using local time")
 		pacificTZ = time.Local
 	}
 
@@ -219,12 +219,12 @@ func (c *KMHDAPIClient) buildAPIURL(date time.Time) string {
 	// Build the full URL (baseURL now contains the full API endpoint)
 	fullURL := fmt.Sprintf("%s?query=%s", c.baseURL, url.QueryEscape(query))
 
-	c.logger.WithFields(log.Fields{
-		"original_date": date.Format(time.RFC3339),
-		"pacific_date":  pacificDate.Format(time.RFC3339),
-		"query_date":    dateStr,
-		"full_url":      fullURL,
-	}).Debug("Built API URL with Pacific timezone")
+	c.logger.With(
+		"original_date", date.Format(time.RFC3339),
+		"pacific_date", pacificDate.Format(time.RFC3339),
+		"query_date", dateStr,
+		"full_url", fullURL,
+	).Debug("Built API URL with Pacific timezone")
 
 	return fullURL
 }
@@ -240,16 +240,16 @@ func (c *KMHDAPIClient) parseResponse(apiResponse APIResponse) (*types.SongColle
 	for i, rawTrack := range apiResponse {
 		song, err := c.parseTrackObject(rawTrack)
 		if err != nil {
-			c.logger.WithError(err).Warnf("Failed to parse track object at index %d, skipping", i)
+			c.logger.With("error", err).Warn(fmt.Sprintf("Failed to parse track object at index %d, skipping", i))
 			continue
 		}
 
 		if song != nil && song.IsValid() {
 			collection.AddSong(*song)
-			c.logger.Debugf("Parsed song: %s", song.String())
+			c.logger.Debug(fmt.Sprintf("Parsed song: %s", song.String()))
 		} else if song != nil {
-			c.logger.Warnf("Invalid song parsed at index %d: missing required fields (artist: %q, title: %q)",
-				i, song.Artist, song.Title)
+			c.logger.Warn(fmt.Sprintf("Invalid song parsed at index %d: missing required fields (artist: %q, title: %q)",
+				i, song.Artist, song.Title))
 		}
 	}
 
@@ -312,7 +312,7 @@ func (c *KMHDAPIClient) mapTrackToSong(artistName, trackName, collectionName, st
 	if startTime != "" {
 		parsedTime, err := c.parseISO8601Timestamp(startTime)
 		if err != nil {
-			c.logger.WithError(err).Warnf("Failed to parse timestamp %q, using current time", startTime)
+			c.logger.With("error", err).Warn(fmt.Sprintf("Failed to parse timestamp %q, using current time", startTime))
 			song.PlayedAt = time.Now()
 		} else {
 			song.PlayedAt = parsedTime
@@ -391,6 +391,6 @@ func (c *KMHDAPIClient) GetCurrentlyPlaying() (*types.Song, error) {
 		currentSong = &collection.Songs[0]
 	}
 
-	c.logger.Infof("Found currently playing song: %s", currentSong.String())
+	c.logger.Info(fmt.Sprintf("Found currently playing song: %s", currentSong.String()))
 	return currentSong, nil
 }

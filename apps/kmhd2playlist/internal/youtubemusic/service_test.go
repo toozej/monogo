@@ -1,20 +1,20 @@
 package youtubemusic
 
 import (
+	"io"
 	"path/filepath"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/config"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/types"
+	"github.com/toozej/monogo/pkg/logging"
 )
 
 var _ types.MusicService = (*Service)(nil)
 
 func TestNewService_WithValidConfig(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        "test_cookie",
@@ -26,8 +26,7 @@ func TestNewService_WithValidConfig(t *testing.T) {
 }
 
 func TestNewService_WithEmptyCookie(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	cfg := config.YouTubeMusicConfig{
 		Cookie:        "",
@@ -41,24 +40,21 @@ func TestNewService_WithEmptyCookie(t *testing.T) {
 }
 
 func TestService_IsAuthenticated_WithNilClient(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	service := &Service{client: nil, logger: logger}
 	assert.False(t, service.IsAuthenticated())
 }
 
 func TestService_GetAuthURL_WithNilClient(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	service := &Service{client: nil, logger: logger}
 	assert.Equal(t, "", service.GetAuthURL())
 }
 
 func TestService_CompleteAuth_WithNilClient(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	service := &Service{client: nil, logger: logger}
 	err := service.CompleteAuth("code", "state")
@@ -67,8 +63,7 @@ func TestService_CompleteAuth_WithNilClient(t *testing.T) {
 }
 
 func TestService_SearchArtist_WithNilClient(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	service := &Service{client: nil, logger: logger}
 	artist, err := service.SearchArtist("test query")
@@ -78,8 +73,7 @@ func TestService_SearchArtist_WithNilClient(t *testing.T) {
 }
 
 func TestService_GetArtistTopTracks_WithNilClient(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	service := &Service{client: nil, logger: logger}
 	tracks, err := service.GetArtistTopTracks("test-artist-id")
@@ -89,8 +83,7 @@ func TestService_GetArtistTopTracks_WithNilClient(t *testing.T) {
 }
 
 func TestService_GetUserPlaylists_WithNilClient(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	service := &Service{client: nil, logger: logger}
 	playlists, err := service.GetUserPlaylists("test-folder")
@@ -100,8 +93,7 @@ func TestService_GetUserPlaylists_WithNilClient(t *testing.T) {
 }
 
 func TestService_AddTracksToPlaylist_WithNilClient(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	service := &Service{client: nil, logger: logger}
 	err := service.AddTracksToPlaylist("test-playlist", []string{"track1"})
@@ -110,8 +102,7 @@ func TestService_AddTracksToPlaylist_WithNilClient(t *testing.T) {
 }
 
 func TestService_CheckTracksInPlaylist_WithNilClient(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	service := &Service{client: nil, logger: logger}
 	results, err := service.CheckTracksInPlaylist("test-playlist", []string{"track1"})
@@ -121,8 +112,7 @@ func TestService_CheckTracksInPlaylist_WithNilClient(t *testing.T) {
 }
 
 func TestService_CreatePlaylist_WithNilClient(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	service := &Service{client: nil, logger: logger}
 	playlist, err := service.CreatePlaylist("test-playlist", "test-desc", false)

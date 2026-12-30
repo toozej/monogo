@@ -2,11 +2,12 @@ package playlist
 
 import (
 	"errors"
+	"io"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/types"
+	"github.com/toozej/monogo/pkg/logging"
 )
 
 // MockSpotifyService is a mock implementation of MusicService
@@ -145,8 +146,7 @@ func TestPlaylistService_GetIncomingPlaylists(t *testing.T) {
 				err:       tt.mockError,
 			}
 			mockDuplicate := &MockDuplicateDetector{}
-			logger := logrus.New()
-			logger.SetLevel(logrus.ErrorLevel) // Reduce log noise in tests
+			logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 			// Create service
 			service := NewPlaylistService(mockSpotify, mockDuplicate, logger)
@@ -246,8 +246,7 @@ func TestPlaylistService_FilterPlaylistsBySearch(t *testing.T) {
 			// Setup
 			mockSpotify := &MockSpotifyService{}
 			mockDuplicate := &MockDuplicateDetector{}
-			logger := logrus.New()
-			logger.SetLevel(logrus.ErrorLevel) // Reduce log noise in tests
+			logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 			service := NewPlaylistService(mockSpotify, mockDuplicate, logger)
 
@@ -410,8 +409,7 @@ func TestPlaylistService_AddArtistToPlaylist(t *testing.T) {
 				err:    tt.mockDuplicateError,
 			}
 
-			logger := logrus.New()
-			logger.SetLevel(logrus.ErrorLevel) // Reduce log noise in tests
+			logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 			service := NewPlaylistService(mockSpotify, mockDuplicate, logger)
 
@@ -559,8 +557,7 @@ func TestPlaylistService_AddArtistToPlaylist_RateLimiting(t *testing.T) {
 				err:    nil,
 			}
 
-			logger := logrus.New()
-			logger.SetLevel(logrus.ErrorLevel)
+			logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 			service := NewPlaylistService(mockSpotify, mockDuplicate, logger)
 
@@ -674,8 +671,7 @@ func TestPlaylistService_AddArtistToPlaylist_OverrideScenarios(t *testing.T) {
 				err:    tt.mockDuplicateError,
 			}
 
-			logger := logrus.New()
-			logger.SetLevel(logrus.ErrorLevel)
+			logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 			service := NewPlaylistService(mockSpotify, mockDuplicate, logger)
 
@@ -742,8 +738,7 @@ func TestPlaylistService_OverrideButtonFunctionality(t *testing.T) {
 		err: nil,
 	}
 
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	service := NewPlaylistService(mockSpotify, mockDuplicate, logger)
 
@@ -823,8 +818,7 @@ func TestPlaylistService_APIOverrideParameter(t *testing.T) {
 				err: nil,
 			}
 
-			logger := logrus.New()
-			logger.SetLevel(logrus.ErrorLevel)
+			logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 			service := NewPlaylistService(mockSpotify, mockDuplicate, logger)
 
@@ -906,8 +900,7 @@ func TestPlaylistService_GetTop5Tracks(t *testing.T) {
 			}
 
 			mockDuplicate := &EnhancedMockDuplicateDetector{}
-			logger := logrus.New()
-			logger.SetLevel(logrus.ErrorLevel) // Reduce log noise in tests
+			logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 			service := NewPlaylistService(mockSpotify, mockDuplicate, logger)
 

@@ -23,8 +23,10 @@ import (
 	"fmt"
 	"os"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
+	"github.com/toozej/monogo/pkg/logging"
 
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/config"
 	"github.com/toozej/monogo/pkg/avatar"
@@ -37,7 +39,7 @@ import (
 var (
 	conf config.Config
 	// debug controls the logging level for the application.
-	// When true, debug-level logging is enabled through logrus.
+	// When true, debug-level logging is enabled through slog.
 	debug bool
 )
 
@@ -64,15 +66,15 @@ var rootCmd = &cobra.Command{
 //   - cmd: The cobra command being executed
 //   - args: Command-line arguments (unused, as root command takes no args)
 func rootCmdRun(cmd *cobra.Command, args []string) {
-	log.Info("Use 'kmhd2playlist sync' to sync KMHD playlist to Spotify")
-	log.Info("Use 'kmhd2playlist search <query>' to search for songs")
+	slog.Info("Use 'kmhd2playlist sync' to sync KMHD playlist to Spotify")
+	slog.Info("Use 'kmhd2playlist search <query>' to search for songs")
 }
 
 // rootCmdPreRun performs setup operations before executing the root command.
 // This function is called before both the root command and any subcommands.
 //
 // It configures the logging level based on the debug flag. When debug mode
-// is enabled, logrus is set to DebugLevel for detailed logging output.
+// is enabled, slog is set to DebugLevel for detailed logging output.
 //
 // Parameters:
 //   - cmd: The cobra command being executed
@@ -84,9 +86,7 @@ func rootCmdPreRun(cmd *cobra.Command, args []string) {
 
 	// Load configuration
 	conf = config.GetEnvVars()
-	if debug {
-		log.SetLevel(log.DebugLevel)
-	}
+	logging.ConfigureCLI(debug)
 }
 
 // commandRequiresConfig reports whether a command needs runtime service

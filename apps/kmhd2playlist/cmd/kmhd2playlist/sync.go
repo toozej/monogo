@@ -13,7 +13,8 @@ import (
 	"syscall"
 	"time"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
 
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/search"
@@ -53,9 +54,9 @@ func runSync(cmd *cobra.Command, args []string) error {
 	}
 
 	if continuous {
-		log.WithField("interval", interval).Info("Starting continuous KMHD to music service sync operation")
+		slog.With("interval", interval).Info("Starting continuous KMHD to music service sync operation")
 	} else {
-		log.Info("Starting single KMHD to music service sync operation")
+		slog.Info("Starting single KMHD to music service sync operation")
 	}
 
 	// Initialize services using configuration
@@ -66,13 +67,13 @@ func runSync(cmd *cobra.Command, args []string) error {
 
 	// Check if music service is authenticated, if not, start auth flow
 	if !musicService.IsAuthenticated() {
-		log.Info("Music service authentication required. Starting authentication flow...")
+		slog.Info("Music service authentication required. Starting authentication flow...")
 
 		if err := authenticateMusicService(musicService); err != nil {
 			return fmt.Errorf("failed to authenticate with music service: %w", err)
 		}
 
-		log.Info("Music service authentication completed successfully")
+		slog.Info("Music service authentication completed successfully")
 	}
 
 	// Get or create target playlist for current month
@@ -89,7 +90,7 @@ func runSync(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to get or create monthly playlist: %w", err)
 	}
 
-	log.WithField("playlist", targetPlaylist.Name).Info("Using playlist as sync target")
+	slog.With("playlist", targetPlaylist.Name).Info("Using playlist as sync target")
 
 	// Run sync operation
 	if continuous {
@@ -108,7 +109,7 @@ func runContinuousSync(ctx context.Context, kmhdScraper types.KMHDScraper, music
 }
 
 func runContinuousSyncWithSchedule(ctx context.Context, kmhdScraper types.KMHDScraper, musicService types.MusicService, fuzzySongSearcher *search.FuzzySongSearcher, targetPlaylist types.Playlist, playlistPrefix string, playlistTime time.Time, interval time.Duration, now func() time.Time, nextDelay func(time.Duration) time.Duration) error {
-	log.Info("🎵 Starting continuous sync mode - monitoring KMHD for new songs...")
+	slog.Info("🎵 Starting continuous sync mode - monitoring KMHD for new songs...")
 	fmt.Printf("🎵 Monitoring KMHD every %v (with randomization) for new songs...\n", interval)
 	fmt.Printf("Press Ctrl+C to stop\n\n")
 
@@ -121,7 +122,7 @@ func runContinuousSyncWithSchedule(ctx context.Context, kmhdScraper types.KMHDSc
 		var err error
 		targetPlaylist, err = getOrCreateMonthlyPlaylistAt(musicService, playlistPrefix, initialSyncTime)
 		if err != nil {
-			log.WithError(err).Error("Failed to rotate monthly playlist before initial sync; will retry next cycle")
+			slog.With("error", err).Error("Failed to rotate monthly playlist before initial sync; will retry next cycle")
 			initialTargetReady = false
 		} else {
 			playlistMonth = initialMonth
@@ -131,7 +132,7 @@ func runContinuousSyncWithSchedule(ctx context.Context, kmhdScraper types.KMHDSc
 	// Run initial sync only when its target is confirmed for the current month.
 	if initialTargetReady {
 		if err := runSingleSync(kmhdScraper, musicService, fuzzySongSearcher, targetPlaylist, processedSongs); err != nil {
-			log.WithError(err).Warn("Initial sync completed with errors; failed songs will be retried")
+			slog.With("error", err).Warn("Initial sync completed with errors; failed songs will be retried")
 		}
 	}
 
@@ -141,10 +142,10 @@ func runContinuousSyncWithSchedule(ctx context.Context, kmhdScraper types.KMHDSc
 		nextSyncDuration := nextDelay(interval)
 		nextSyncTime := now().Add(nextSyncDuration)
 
-		log.WithFields(log.Fields{
-			"next_sync_duration": nextSyncDuration,
-			"next_sync_time":     nextSyncTime.Format("2006-01-02 15:04:05"),
-		}).Info("Scheduled next sync")
+		slog.With(
+			"next_sync_duration", nextSyncDuration,
+			"next_sync_time", nextSyncTime.Format("2006-01-02 15:04:05"),
+		).Info("Scheduled next sync")
 
 		fmt.Printf("⏰ Next sync scheduled for: %s (in %v)\n",
 			nextSyncTime.Format("2006-01-02 15:04:05"), nextSyncDuration)
@@ -162,21 +163,21 @@ func runContinuousSyncWithSchedule(ctx context.Context, kmhdScraper types.KMHDSc
 		case <-timer.C:
 		}
 
-		log.Debug("Running scheduled sync check")
+		slog.Debug("Running scheduled sync check")
 		cycleTime := now()
 		currentMonth := cycleTime.Format("2006-01")
 		if currentMonth != playlistMonth {
 			var err error
 			targetPlaylist, err = getOrCreateMonthlyPlaylistAt(musicService, playlistPrefix, cycleTime)
 			if err != nil {
-				log.WithError(err).Error("Failed to rotate monthly playlist; will retry next cycle")
+				slog.With("error", err).Error("Failed to rotate monthly playlist; will retry next cycle")
 				continue
 			}
 			playlistMonth = currentMonth
 			processedSongs = make(map[string]bool)
 		}
 		if err := runSingleSync(kmhdScraper, musicService, fuzzySongSearcher, targetPlaylist, processedSongs); err != nil {
-			log.WithError(err).Warn("Scheduled sync completed with errors; failed songs will be retried")
+			slog.With("error", err).Warn("Scheduled sync completed with errors; failed songs will be retried")
 		}
 	}
 }
@@ -205,14 +206,14 @@ func generateSecureRandomInt(max int64) int64 {
 // runSingleSync runs a single sync operation
 func runSingleSync(kmhdScraper types.KMHDScraper, musicService types.MusicService, fuzzySongSearcher *search.FuzzySongSearcher, targetPlaylist types.Playlist, seenSongs map[string]bool) error {
 	// Fetch KMHD playlist from JSON API
-	log.Debug("Fetching KMHD playlist from JSON API...")
+	slog.Debug("Fetching KMHD playlist from JSON API...")
 	songCollection, err := kmhdScraper.ScrapePlaylist()
 	if err != nil {
 		return fmt.Errorf("failed to fetch KMHD playlist from API: %w", err)
 	}
 
 	if len(songCollection.Songs) == 0 {
-		log.Debug("No songs found in KMHD playlist")
+		slog.Debug("No songs found in KMHD playlist")
 		return nil
 	}
 
@@ -222,40 +223,40 @@ func runSingleSync(kmhdScraper types.KMHDScraper, musicService types.MusicServic
 		if song.IsValid() {
 			validSongs++
 		} else {
-			log.WithFields(log.Fields{
-				"artist":   song.Artist,
-				"title":    song.Title,
-				"raw_text": song.RawText,
-			}).Warn("Invalid song found in API data")
+			slog.With(
+				"artist", song.Artist,
+				"title", song.Title,
+				"raw_text", song.RawText,
+			).Warn("Invalid song found in API data")
 		}
 	}
 
-	log.WithFields(log.Fields{
-		"total_songs": len(songCollection.Songs),
-		"valid_songs": validSongs,
-	}).Debug("Song validation completed")
+	slog.With(
+		"total_songs", len(songCollection.Songs),
+		"valid_songs", validSongs,
+	).Debug("Song validation completed")
 
-	log.WithField("song_count", len(songCollection.Songs)).Debug("Successfully fetched KMHD playlist")
+	slog.With("song_count", len(songCollection.Songs)).Debug("Successfully fetched KMHD playlist")
 
 	// Log details of songs for debugging
 	for i, song := range songCollection.Songs {
-		log.WithFields(log.Fields{
-			"song_index": i,
-			"artist":     song.Artist,
-			"title":      song.Title,
-			"song_key":   fmt.Sprintf("%s - %s", song.Artist, song.Title),
-			"played_at":  song.PlayedAt,
-		}).Debug("Song details")
+		slog.With(
+			"song_index", i,
+			"artist", song.Artist,
+			"title", song.Title,
+			"song_key", fmt.Sprintf("%s - %s", song.Artist, song.Title),
+			"played_at", song.PlayedAt,
+		).Debug("Song details")
 	}
 
 	// Process new songs
 	newSongs := filterNewSongs(songCollection.Songs, seenSongs)
 	if len(newSongs) == 0 {
-		log.Debug("No new songs found")
+		slog.Debug("No new songs found")
 		return nil
 	}
 
-	log.WithField("new_song_count", len(newSongs)).Info("Found new songs to sync")
+	slog.With("new_song_count", len(newSongs)).Info("Found new songs to sync")
 
 	// Sync new songs to music service
 	return syncSongsToService(newSongs, musicService, fuzzySongSearcher, targetPlaylist, seenSongs)
@@ -266,20 +267,20 @@ func filterNewSongs(songs []types.Song, seenSongs map[string]bool) []types.Song 
 	var newSongs []types.Song
 	batchSeen := make(map[string]bool)
 
-	log.WithFields(log.Fields{
-		"total_songs":     len(songs),
-		"confirmed_songs": len(seenSongs),
-	}).Debug("Filtering songs for processing")
+	slog.With(
+		"total_songs", len(songs),
+		"confirmed_songs", len(seenSongs),
+	).Debug("Filtering songs for processing")
 
 	for i, song := range songs {
 		// Skip invalid songs (missing artist or title)
 		if !song.IsValid() {
-			log.WithFields(log.Fields{
-				"song_index": i,
-				"artist":     song.Artist,
-				"title":      song.Title,
-				"raw_text":   song.RawText,
-			}).Debug("Skipping invalid song")
+			slog.With(
+				"song_index", i,
+				"artist", song.Artist,
+				"title", song.Title,
+				"raw_text", song.RawText,
+			).Debug("Skipping invalid song")
 			continue
 		}
 
@@ -289,34 +290,34 @@ func filterNewSongs(songs []types.Song, seenSongs map[string]bool) []types.Song 
 		confirmedBefore := seenSongs[songKey]
 		batchSeenBefore := batchSeen[songKey]
 
-		log.WithFields(log.Fields{
-			"song_index":        i,
-			"song_key":          songKey,
-			"artist":            song.Artist,
-			"title":             song.Title,
-			"confirmed_before":  confirmedBefore,
-			"batch_seen_before": batchSeenBefore,
-		}).Debug("Checking song for filtering")
+		slog.With(
+			"song_index", i,
+			"song_key", songKey,
+			"artist", song.Artist,
+			"title", song.Title,
+			"confirmed_before", confirmedBefore,
+			"batch_seen_before", batchSeenBefore,
+		).Debug("Checking song for filtering")
 
 		if confirmedBefore || batchSeenBefore {
-			log.WithField("song_key", songKey).Debug("Song already processed or present in this batch, skipping")
+			slog.With("song_key", songKey).Debug("Song already processed or present in this batch, skipping")
 			continue
 		}
 		newSongs = append(newSongs, song)
 		batchSeen[songKey] = true
 	}
 
-	log.WithFields(log.Fields{
-		"total_songs": len(songs),
-		"new_songs":   len(newSongs),
-	}).Debug("Song filtering completed")
+	slog.With(
+		"total_songs", len(songs),
+		"new_songs", len(newSongs),
+	).Debug("Song filtering completed")
 
 	return newSongs
 }
 
 // syncSongsToService syncs the API-fetched songs to the specified music service playlist
 func syncSongsToService(songs []types.Song, musicService types.MusicService, fuzzySongSearcher *search.FuzzySongSearcher, targetPlaylist types.Playlist, seenSongs map[string]bool) error {
-	log.WithField("playlist", targetPlaylist.Name).Debug("Starting sync to music service playlist")
+	slog.With("playlist", targetPlaylist.Name).Debug("Starting sync to music service playlist")
 
 	syncedCount := 0
 	skippedCount := 0
@@ -325,19 +326,19 @@ func syncSongsToService(songs []types.Song, musicService types.MusicService, fuz
 	for i, song := range songs {
 		// Log the song found on KMHD before processing
 		fmt.Printf("🎵 Found on KMHD: %s\n", song.String())
-		log.WithFields(log.Fields{
-			"song_number": i + 1,
-			"total_songs": len(songs),
-			"kmhd_song":   song.String(),
-		}).Info("Processing song from KMHD")
+		slog.With(
+			"song_number", i+1,
+			"total_songs", len(songs),
+			"kmhd_song", song.String(),
+		).Info("Processing song from KMHD")
 
 		// Search for artist, song, and album on the music service using the enhanced fuzzy song searcher
 		songMatch, err := fuzzySongSearcher.FindBestSongMatchWithAlbum(song.Artist, song.Title, song.Album)
 		if err != nil {
-			log.WithFields(log.Fields{
-				"kmhd_song": song.String(),
-				"error":     err.Error(),
-			}).Warn("Failed to find song match, skipping song")
+			slog.With(
+				"kmhd_song", song.String(),
+				"error", err.Error(),
+			).Warn("Failed to find song match, skipping song")
 			fmt.Printf("   ❌ Could not find song on music service: %s\n", err.Error())
 			skippedCount++
 			syncErrors = append(syncErrors, fmt.Errorf("match %s: %w", song.String(), err))
@@ -347,12 +348,12 @@ func syncSongsToService(songs []types.Song, musicService types.MusicService, fuz
 		// Require both the artist and title to be plausible. A strong artist match
 		// must not compensate for an unrelated title in the weighted score.
 		if songMatch.OverallConfidence < 0.5 || songMatch.ArtistConfidence < 0.5 || songMatch.SongConfidence < 0.5 {
-			log.WithFields(log.Fields{
-				"kmhd_song":          song.String(),
-				"overall_confidence": songMatch.OverallConfidence,
-				"artist_confidence":  songMatch.ArtistConfidence,
-				"song_confidence":    songMatch.SongConfidence,
-			}).Debug("Low confidence match, skipping song")
+			slog.With(
+				"kmhd_song", song.String(),
+				"overall_confidence", songMatch.OverallConfidence,
+				"artist_confidence", songMatch.ArtistConfidence,
+				"song_confidence", songMatch.SongConfidence,
+			).Debug("Low confidence match, skipping song")
 			fmt.Printf("   ❌ Low confidence match (%.2f), skipping\n", songMatch.OverallConfidence)
 			skippedCount++
 			syncErrors = append(syncErrors, fmt.Errorf("match %s: confidence %.2f below threshold", song.String(), songMatch.OverallConfidence))
@@ -369,10 +370,10 @@ func syncSongsToService(songs []types.Song, musicService types.MusicService, fuz
 		// Check if tracks are already in playlist
 		existing, err := musicService.CheckTracksInPlaylist(targetPlaylist.ID, trackIDs)
 		if err != nil {
-			log.WithFields(log.Fields{
-				"playlist": targetPlaylist.Name,
-				"error":    err.Error(),
-			}).Warn("Failed to check existing tracks, deferring song")
+			slog.With(
+				"playlist", targetPlaylist.Name,
+				"error", err.Error(),
+			).Warn("Failed to check existing tracks, deferring song")
 			skippedCount++
 			syncErrors = append(syncErrors, fmt.Errorf("check whether %s is already in playlist: %w", song.String(), err))
 			continue
@@ -383,10 +384,10 @@ func syncSongsToService(songs []types.Song, musicService types.MusicService, fuz
 			continue
 		}
 		if existing[0] {
-			log.WithFields(log.Fields{
-				"kmhd_song": song.String(),
-				"playlist":  targetPlaylist.Name,
-			}).Debug("Track already exists in playlist, skipping")
+			slog.With(
+				"kmhd_song", song.String(),
+				"playlist", targetPlaylist.Name,
+			).Debug("Track already exists in playlist, skipping")
 			fmt.Printf("   ⏭️  Track already in playlist: %s\n", songMatch.Track.Name)
 			skippedCount++
 			seenSongs[songKey(song)] = true
@@ -396,22 +397,22 @@ func syncSongsToService(songs []types.Song, musicService types.MusicService, fuz
 		// Add track to playlist
 		err = musicService.AddTracksToPlaylist(targetPlaylist.ID, trackIDs)
 		if err != nil {
-			log.WithFields(log.Fields{
-				"kmhd_song": song.String(),
-				"playlist":  targetPlaylist.Name,
-				"error":     err.Error(),
-			}).Warn("Failed to add track to playlist")
+			slog.With(
+				"kmhd_song", song.String(),
+				"playlist", targetPlaylist.Name,
+				"error", err.Error(),
+			).Warn("Failed to add track to playlist")
 			fmt.Printf("   ❌ Failed to add to playlist: %s\n", err.Error())
 			skippedCount++
 			syncErrors = append(syncErrors, fmt.Errorf("add %s to playlist: %w", song.String(), err))
 			continue
 		}
 
-		log.WithFields(log.Fields{
-			"kmhd_song": song.String(),
-			"playlist":  targetPlaylist.Name,
-			"track":     songMatch.Track.Name,
-		}).Info("Successfully synced song to music service")
+		slog.With(
+			"kmhd_song", song.String(),
+			"playlist", targetPlaylist.Name,
+			"track", songMatch.Track.Name,
+		).Info("Successfully synced song to music service")
 
 		fmt.Printf("   ✅ Added to playlist: %s\n", songMatch.Track.Name)
 		syncedCount++
@@ -453,36 +454,36 @@ func getOrCreateMonthlyPlaylistAt(musicService types.MusicService, playlistNameP
 		if len(playlists) == 0 {
 			return types.Playlist{}, fmt.Errorf("no playlists found and no prefix configured; create a playlist or configure a playlist name prefix")
 		}
-		log.Warn("No playlist name prefix configured, using first playlist")
+		slog.Warn("No playlist name prefix configured, using first playlist")
 		return playlists[0], nil
 	}
 
 	// Generate current month's playlist name
 	monthlyPlaylistName := fmt.Sprintf("%s-%04d-%02d", playlistNamePrefix, now.Year(), now.Month())
 
-	log.WithFields(log.Fields{
-		"prefix":                playlistNamePrefix,
-		"monthly_playlist_name": monthlyPlaylistName,
-		"year":                  now.Year(),
-		"month":                 int(now.Month()),
-	}).Debug("Generated monthly playlist name")
+	slog.With(
+		"prefix", playlistNamePrefix,
+		"monthly_playlist_name", monthlyPlaylistName,
+		"year", now.Year(),
+		"month", int(now.Month()),
+	).Debug("Generated monthly playlist name")
 
 	// Search for existing monthly playlist
 	for _, playlist := range playlists {
 		if playlist.Name == monthlyPlaylistName {
-			log.WithFields(log.Fields{
-				"playlist_id":   playlist.ID,
-				"playlist_name": playlist.Name,
-			}).Info("Found existing monthly playlist")
+			slog.With(
+				"playlist_id", playlist.ID,
+				"playlist_name", playlist.Name,
+			).Info("Found existing monthly playlist")
 			return playlist, nil
 		}
 	}
 
 	// Monthly playlist doesn't exist, create it
-	log.WithFields(log.Fields{
-		"playlist_name": monthlyPlaylistName,
-		"prefix":        playlistNamePrefix,
-	}).Info("Monthly playlist not found, creating new one")
+	slog.With(
+		"playlist_name", monthlyPlaylistName,
+		"prefix", playlistNamePrefix,
+	).Info("Monthly playlist not found, creating new one")
 
 	description := fmt.Sprintf("KMHD jazz radio songs for %s %d. Organize into '%s' folder for better management.", now.Month().String(), now.Year(), playlistNamePrefix)
 	newPlaylist, err := musicService.CreatePlaylist(monthlyPlaylistName, description, false)
@@ -490,18 +491,18 @@ func getOrCreateMonthlyPlaylistAt(musicService types.MusicService, playlistNameP
 		return types.Playlist{}, fmt.Errorf("failed to create monthly playlist '%s': %w", monthlyPlaylistName, err)
 	}
 
-	log.WithFields(log.Fields{
-		"playlist_id":   newPlaylist.ID,
-		"playlist_name": newPlaylist.Name,
-		"description":   description,
-		"folder_hint":   playlistNamePrefix,
-	}).Info("Successfully created new monthly playlist")
+	slog.With(
+		"playlist_id", newPlaylist.ID,
+		"playlist_name", newPlaylist.Name,
+		"description", description,
+		"folder_hint", playlistNamePrefix,
+	).Info("Successfully created new monthly playlist")
 
 	// Log instructions for manual folder organization
-	log.WithFields(log.Fields{
-		"playlist_name": newPlaylist.Name,
-		"folder_name":   playlistNamePrefix,
-	}).Info("💡 Tip: In your music service app, create a folder named '" + playlistNamePrefix + "' and drag this playlist into it for better organization")
+	slog.With(
+		"playlist_name", newPlaylist.Name,
+		"folder_name", playlistNamePrefix,
+	).Info("💡 Tip: In your music service app, create a folder named '" + playlistNamePrefix + "' and drag this playlist into it for better organization")
 
 	// Also print to console for user visibility
 	fmt.Printf("📁 Organization Tip: In your music service app, create a folder named '%s' and drag the playlist '%s' into it for better organization.\n", playlistNamePrefix, newPlaylist.Name)
@@ -513,7 +514,7 @@ func getOrCreateMonthlyPlaylistAt(musicService types.MusicService, playlistNameP
 func authenticateMusicService(musicService types.MusicService) error {
 	authURL := musicService.GetAuthURL()
 
-	log.WithField("auth_url", authURL).Info("Please visit this URL to authenticate with the music service")
+	slog.With("auth_url", authURL).Info("Please visit this URL to authenticate with the music service")
 	fmt.Printf("\n🔐 Music Service Authentication Required\n")
 	fmt.Printf("Please visit this URL to authenticate:\n%s\n\n", authURL)
 	fmt.Printf("Waiting for authentication... (Press Ctrl+C to cancel)\n")
@@ -539,7 +540,7 @@ func authenticateMusicService(musicService types.MusicService) error {
 
 	// Start the server in a goroutine
 	go func() {
-		log.WithField("address", serverAddr).Info("Starting temporary server for OAuth callback")
+		slog.With("address", serverAddr).Info("Starting temporary server for OAuth callback")
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			authComplete <- fmt.Errorf("server error: %w", err)
 		}
@@ -552,7 +553,7 @@ func authenticateMusicService(musicService types.MusicService) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if shutdownErr := server.Shutdown(ctx); shutdownErr != nil {
-			log.WithError(shutdownErr).Warn("Error shutting down authentication server")
+			slog.With("error", shutdownErr).Warn("Error shutting down authentication server")
 		}
 
 		if err != nil {
@@ -565,7 +566,7 @@ func authenticateMusicService(musicService types.MusicService) error {
 		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
 		if shutdownErr := server.Shutdown(ctx); shutdownErr != nil {
-			log.WithError(shutdownErr).Warn("Error shutting down authentication server")
+			slog.With("error", shutdownErr).Warn("Error shutting down authentication server")
 		}
 
 		return fmt.Errorf("authentication timeout after 5 minutes")
@@ -579,14 +580,14 @@ func handleAuthCallback(w http.ResponseWriter, r *http.Request, musicService typ
 	errorParam := r.URL.Query().Get("error")
 
 	if errorParam != "" {
-		log.WithField("error", errorParam).Error("Music service authentication error")
+		slog.With("error", errorParam).Error("Music service authentication error")
 		http.Error(w, "Authentication failed: "+errorParam, http.StatusBadRequest)
 		authComplete <- fmt.Errorf("music service authentication error: %s", errorParam)
 		return
 	}
 
 	if code == "" {
-		log.Error("No authorization code received")
+		slog.Error("No authorization code received")
 		http.Error(w, "No authorization code received", http.StatusBadRequest)
 		authComplete <- fmt.Errorf("no authorization code received")
 		return
@@ -595,7 +596,7 @@ func handleAuthCallback(w http.ResponseWriter, r *http.Request, musicService typ
 	// Complete the authentication
 	err := musicService.CompleteAuth(code, state)
 	if err != nil {
-		log.WithError(err).Error("Failed to complete music service authentication")
+		slog.With("error", err).Error("Failed to complete music service authentication")
 		http.Error(w, "Authentication failed", http.StatusInternalServerError)
 		authComplete <- fmt.Errorf("failed to complete authentication: %w", err)
 		return
@@ -624,9 +625,9 @@ func handleAuthCallback(w http.ResponseWriter, r *http.Request, musicService typ
 	`
 
 	if _, err := w.Write([]byte(successHTML)); err != nil {
-		log.WithError(err).Warn("Failed to write success response")
+		slog.With("error", err).Warn("Failed to write success response")
 	}
 
-	log.Info("Music service authentication completed successfully via callback")
+	slog.Info("Music service authentication completed successfully via callback")
 	authComplete <- nil
 }

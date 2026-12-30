@@ -5,7 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
 
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/api"
@@ -37,7 +38,7 @@ func runSearch(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("search query cannot be empty")
 	}
 
-	log.WithField("query", query).Info("Starting KMHD playlist search")
+	slog.With("query", query).Info("Starting KMHD playlist search")
 
 	// Initialize services using configuration
 	kmhdAPIClient, err := initializeKMHDAPIClient()
@@ -49,24 +50,24 @@ func runSearch(cmd *cobra.Command, args []string) error {
 
 func searchKMHDPlaylist(kmhdScraper types.KMHDScraper, query string) error {
 	// Fetch KMHD playlist
-	log.Info("Fetching KMHD playlist from API...")
+	slog.Info("Fetching KMHD playlist from API...")
 	songCollection, err := kmhdScraper.ScrapePlaylist()
 	if err != nil {
 		return fmt.Errorf("fetch KMHD playlist: %w", err)
 	}
 
 	if len(songCollection.Songs) == 0 {
-		log.Warn("No songs found in KMHD playlist")
+		slog.Warn("No songs found in KMHD playlist")
 		return nil
 	}
 
-	log.WithField("song_count", len(songCollection.Songs)).Info("Successfully fetched KMHD playlist")
+	slog.With("song_count", len(songCollection.Songs)).Info("Successfully fetched KMHD playlist")
 
 	// Search for the query in scraped songs
 	matches := searchSongs(songCollection.Songs, query)
 
 	if len(matches) == 0 {
-		log.WithField("query", query).Warn("No matching songs found")
+		slog.With("query", query).Warn("No matching songs found")
 		return nil
 	}
 
@@ -85,7 +86,7 @@ func initializeKMHDAPIClient() (*api.KMHDAPIClient, error) {
 // initializeAllServices creates and initializes all required services using configuration
 func initializeAllServices() (types.KMHDScraper, types.MusicService, *search.FuzzySongSearcher, error) {
 	// Create logger
-	logger := log.StandardLogger()
+	logger := slog.Default()
 
 	// Initialize KMHD API client (replaces scraper)
 	kmhdAPIClient := api.NewKMHDAPIClient(conf.KMHD)

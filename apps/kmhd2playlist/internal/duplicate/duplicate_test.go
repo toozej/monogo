@@ -2,12 +2,15 @@ package duplicate
 
 import (
 	"errors"
+	"io"
 	"testing"
 	"time"
 
-	"github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/types"
+	"github.com/toozej/monogo/pkg/logging"
 )
 
 // MockSpotifyService is a mock implementation of the MusicService interface
@@ -92,7 +95,7 @@ func (m *MockSpotifyService) CreatePlaylist(name, description string, public boo
 }
 
 func TestNewDuplicateService(t *testing.T) {
-	logger := logrus.New()
+	logger := slog.Default()
 	mockSpotify := &MockSpotifyService{}
 
 	service := NewDuplicateService(mockSpotify, logger)
@@ -103,8 +106,7 @@ func TestNewDuplicateService(t *testing.T) {
 }
 
 func TestDuplicateService_CheckDuplicates(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce log noise in tests
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	tests := []struct {
 		name          string
@@ -231,8 +233,7 @@ func TestDuplicateService_CheckDuplicates(t *testing.T) {
 }
 
 func TestDuplicateService_CheckArtistInPlaylist(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce log noise in tests
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	artistName := "Test Artist"
 
@@ -358,8 +359,7 @@ func TestDuplicateService_CheckArtistInPlaylist(t *testing.T) {
 }
 
 func TestDuplicateService_CheckArtistInPlaylist_NoArtistName(t *testing.T) {
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	mockSpotify := &MockSpotifyService{
 		getArtistTopTracksFunc: func(artistID string) ([]types.Track, error) {
