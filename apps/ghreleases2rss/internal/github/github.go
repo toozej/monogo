@@ -7,7 +7,7 @@ import (
 	"regexp"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 var (
@@ -77,7 +77,7 @@ func GetReleaseFeedURL(repo string) (string, error) {
 		return "", errors.New("GitHub owner and repository cannot be dot segments")
 	}
 
-	log.Info("Repo is set to: ", repo)
+	slog.Info(fmt.Sprint("Repo is set to: ", repo))
 
 	// Construct the GitHub releases RSS feed URL
 	return fmt.Sprintf("https://github.com/%s/releases.atom", repo), nil

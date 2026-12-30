@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 
 	"github.com/spf13/cobra"
 	"github.com/toozej/monogo/apps/ghreleases2rss/internal/config"
@@ -69,7 +69,7 @@ func Run(cmd *cobra.Command, args []string, conf config.Config) error {
 
 		releaseFeed, err := github.GetReleaseFeedURL(repo)
 		if err != nil {
-			log.Printf("Error processing repo '%s': %v", repo, err)
+			slog.Info(fmt.Sprintf("Error processing repo '%s': %v", repo, err))
 			inputErrors = append(inputErrors, fmt.Errorf("process repo %q: %w", repo, err))
 			continue
 		}
@@ -99,13 +99,13 @@ func Run(cmd *cobra.Command, args []string, conf config.Config) error {
 		if err != nil {
 			return fmt.Errorf("get feeds in category %d: %w", categoryID, err)
 		}
-		log.Info("Deleting feeds from categoryId: ", categoryID)
+		slog.Info(fmt.Sprint("Deleting feeds from categoryId: ", categoryID))
 		for _, feedID := range feedIDs {
 			if debug {
-				log.Debug("Pretending to delete feedId ", feedID)
+				slog.Debug(fmt.Sprint("Pretending to delete feedId ", feedID))
 				continue
 			}
-			log.Debug("Deleting feedId ", feedID)
+			slog.Debug(fmt.Sprint("Deleting feedId ", feedID))
 			if err := miniflux.DeleteFeed(minifluxURL, minifluxAPIKey, feedID); err != nil {
 				runErrors = append(runErrors, fmt.Errorf("delete feed %d: %w", feedID, err))
 			}
@@ -115,11 +115,11 @@ func Run(cmd *cobra.Command, args []string, conf config.Config) error {
 	for _, releaseFeed := range releaseFeeds {
 		// Subscribe to the feed in Miniflux with optional category
 		if debug {
-			log.Debug("Pretending to subscribe to feed: ", releaseFeed)
+			slog.Debug(fmt.Sprint("Pretending to subscribe to feed: ", releaseFeed))
 		} else {
 			err = miniflux.SubscribeToFeed(minifluxURL, minifluxAPIKey, categoryID, releaseFeed)
 			if err != nil {
-				log.Printf("Failed to subscribe to feed %s: %v", releaseFeed, err)
+				slog.Info(fmt.Sprintf("Failed to subscribe to feed %s: %v", releaseFeed, err))
 				runErrors = append(runErrors, fmt.Errorf("subscribe to %s: %w", releaseFeed, err))
 			}
 		}

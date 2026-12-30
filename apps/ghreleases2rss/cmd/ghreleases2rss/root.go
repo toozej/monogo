@@ -25,8 +25,8 @@ import (
 	"fmt"
 	"os"
 
-	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
+	"github.com/toozej/monogo/pkg/logging"
 
 	"github.com/toozej/monogo/apps/ghreleases2rss/internal/config"
 	"github.com/toozej/monogo/apps/ghreleases2rss/internal/ghreleases2rss"
@@ -36,7 +36,7 @@ import (
 )
 
 // debug controls the logging level for the application.
-// When true, debug-level logging is enabled through logrus.
+// When true, debug-level logging is enabled through slog.
 var debug bool
 
 // conf holds the application configuration loaded from environment variables.
@@ -73,7 +73,7 @@ func rootCmdRun(cmd *cobra.Command, args []string) error {
 // This function is called before both the root command and any subcommands.
 //
 // It loads configuration from environment variables and configures the logging
-// level based on the debug flag. When debug mode is enabled, logrus is set to
+// level based on the debug flag. When debug mode is enabled, slog is set to
 // DebugLevel for detailed logging output.
 //
 // Parameters:
@@ -87,9 +87,7 @@ func rootCmdPreRun(cmd *cobra.Command, args []string) error {
 	}
 	conf = loaded
 
-	if debug {
-		log.SetLevel(log.DebugLevel)
-	}
+	logging.ConfigureCLI(debug)
 	return nil
 }
 
