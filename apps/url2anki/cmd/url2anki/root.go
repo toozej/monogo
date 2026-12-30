@@ -24,8 +24,8 @@ import (
 	"os"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
+	"github.com/toozej/monogo/pkg/logging"
 
 	"github.com/toozej/monogo/apps/url2anki/internal/config"
 	"github.com/toozej/monogo/apps/url2anki/internal/url2anki"
@@ -39,7 +39,7 @@ import (
 var (
 	conf config.Config
 	// debug controls the logging level for the application.
-	// When true, debug-level logging is enabled through logrus.
+	// When true, debug-level logging is enabled through slog.
 	debug bool
 )
 
@@ -93,15 +93,13 @@ func rootCmdPreRunE(cmd *cobra.Command, args []string) error {
 // This function is called before both the root command and any subcommands.
 //
 // It configures the logging level based on the debug flag. When debug mode
-// is enabled, logrus is set to DebugLevel for detailed logging output.
+// is enabled, slog is set to DebugLevel for detailed logging output.
 //
 // Parameters:
 //   - cmd: The cobra command being executed
 //   - args: Command-line arguments
 func rootCmdPreRun(cmd *cobra.Command, args []string) {
-	if debug {
-		log.SetLevel(log.DebugLevel)
-	}
+	logging.ConfigureCLI(debug)
 }
 
 // Execute starts the command-line interface execution.
