@@ -14,12 +14,12 @@ import (
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 	_ "github.com/toozej/monogo/apps/go-listen/docs"
 	"github.com/toozej/monogo/apps/go-listen/internal/config"
+	"github.com/toozej/monogo/apps/go-listen/internal/logging"
 	"github.com/toozej/monogo/apps/go-listen/internal/middleware"
 	"github.com/toozej/monogo/apps/go-listen/internal/services/playlist"
 	"github.com/toozej/monogo/apps/go-listen/internal/services/scraper"
 	"github.com/toozej/monogo/apps/go-listen/internal/services/spotify"
 	"github.com/toozej/monogo/apps/go-listen/internal/types"
-	"github.com/toozej/monogo/pkg/logging"
 )
 
 // @title go-listen API

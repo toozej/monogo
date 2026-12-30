@@ -10,8 +10,8 @@ import (
 
 	log "github.com/sirupsen/logrus"
 	"github.com/toozej/monogo/apps/go-listen/internal/config"
+	"github.com/toozej/monogo/apps/go-listen/internal/logging"
 	"github.com/toozej/monogo/apps/go-listen/internal/middleware"
-	"github.com/toozej/monogo/pkg/logging"
 )
 
 func TestLoggingIntegration_HTTPMiddleware(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/toozej/monogo/pkg/logging"
+	"github.com/toozej/monogo/apps/go-listen/internal/logging"
 )
 
 func TestNewLoggingMiddleware(t *testing.T) {

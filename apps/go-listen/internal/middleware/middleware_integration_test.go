@@ -12,7 +12,7 @@ import (
 	"time"
 
 	log "github.com/sirupsen/logrus"
-	"github.com/toozej/monogo/pkg/logging"
+	"github.com/toozej/monogo/apps/go-listen/internal/logging"
 )
 
 // TestMiddlewareIntegration tests the integration of all middleware components

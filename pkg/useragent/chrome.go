@@ -11,7 +11,7 @@ import (
 	"runtime"
 	"time"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 // ChromeVersionResponse represents the response from Chrome version API
@@ -81,24 +81,24 @@ func GetLatestChromeUserAgentForOS(goos string) string {
 	apiURL := fmt.Sprintf("https://versionhistory.googleapis.com/v1/chrome/platforms/%s/channels/stable/versions?fields=versions(version)&filter=endtime=none", platform)
 	resp, err := client.Get(apiURL)
 	if err != nil {
-		log.WithError(err).Debugf("Failed to fetch Chrome version for %s, using fallback", goos)
+		slog.With("error", err).Debug(fmt.Sprintf("Failed to fetch Chrome version for %s, using fallback", goos))
 		return fallback
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != http.StatusOK {
-		log.Debugf("Chrome version API returned status %d for %s, using fallback", resp.StatusCode, goos)
+		slog.Debug(fmt.Sprintf("Chrome version API returned status %d for %s, using fallback", resp.StatusCode, goos))
 		return fallback
 	}
 
 	var versionResp ChromeVersionResponse
 	if err := json.NewDecoder(resp.Body).Decode(&versionResp); err != nil {
-		log.WithError(err).Debugf("Failed to decode Chrome version response for %s, using fallback", goos)
+		slog.With("error", err).Debug(fmt.Sprintf("Failed to decode Chrome version response for %s, using fallback", goos))
 		return fallback
 	}
 
 	if len(versionResp.Versions) == 0 {
-		log.Debugf("No Chrome versions found in API response for %s, using fallback", goos)
+		slog.Debug(fmt.Sprintf("No Chrome versions found in API response for %s, using fallback", goos))
 		return fallback
 	}
 
@@ -108,7 +108,7 @@ func GetLatestChromeUserAgentForOS(goos string) string {
 	// Construct user agent with latest Chrome version for the specified OS
 	userAgent := GetChromeUserAgentWithVersionForOS(latestVersion, goos)
 
-	log.Debugf("Using Chrome user agent for %s with version %s", goos, latestVersion)
+	slog.Debug(fmt.Sprintf("Using Chrome user agent for %s with version %s", goos, latestVersion))
 	return userAgent
 }
 
