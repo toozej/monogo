@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
@@ -13,9 +14,8 @@ import (
 	"sync"
 	"time"
 
-	"log/slog"
-
 	"github.com/toozej/monogo/apps/RSSFFS/internal/config"
+	"github.com/toozej/monogo/pkg/urlsafe"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/charset"
 )
@@ -46,57 +46,47 @@ const (
 var lookupIPAddr = net.DefaultResolver.LookupIPAddr
 var networkDialer = (&net.Dialer{Timeout: timeoutSeconds * time.Second}).DialContext
 
-// validateURL validates that a URL is safe to request and not targeting internal networks
-func validateURL(rawURL string) error {
-	return validateURLContext(context.Background(), rawURL)
+// newDiscoveryRequest validates the exact URL that the HTTP client will send.
+func newDiscoveryRequest(ctx context.Context, rawURL string) (*http.Request, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, rawURL, nil)
+	if err != nil {
+		return nil, err
+	}
+	if err := validateDestination(ctx, req.URL); err != nil {
+		return nil, err
+	}
+	return req, nil
 }
 
-func validateURLContext(ctx context.Context, rawURL string) error {
-	if rawURL == "" {
-		return fmt.Errorf("URL cannot be empty")
-	}
-
-	// Parse the URL
-	u, err := url.Parse(rawURL)
-	if err != nil {
-		return fmt.Errorf("invalid URL format: %v", err)
-	}
-
-	// Only allow HTTP and HTTPS schemes
+func validateDestination(ctx context.Context, u *url.URL) error {
 	if u.Scheme != "http" && u.Scheme != "https" {
 		return fmt.Errorf("only HTTP and HTTPS schemes are allowed, got: %s", u.Scheme)
 	}
-
-	// Get the hostname
-	hostname := u.Hostname()
-	if hostname == "" {
-		return fmt.Errorf("no hostname found in URL")
+	if u.User != nil {
+		return errors.New("feed discovery does not accept URL credentials")
 	}
-
-	// Resolve the hostname to IP addresses
-	ips, err := lookupIPAddr(ctx, hostname)
-	if err != nil {
-		return fmt.Errorf("failed to resolve hostname %s: %w", hostname, err)
+	if u.Hostname() == "" {
+		return errors.New("no hostname found in URL")
 	}
-	if len(ips) == 0 {
-		return fmt.Errorf("no addresses found for %s", hostname)
-	}
-
-	// Check if any resolved IP is in a private/internal range
-	for _, ip := range ips {
-		if isPrivateIP(ip.IP) {
-			return fmt.Errorf("requests to private/internal IP addresses are not allowed: %s resolves to %s", hostname, ip.IP.String())
-		}
-	}
-
-	return nil
+	_, err := publicAddresses(ctx, u.Hostname())
+	return err
 }
 
-// isPrivateIP checks if an IP address is in a private/internal range
-func isPrivateIP(ip net.IP) bool {
-	return ip == nil || !ip.IsGlobalUnicast() || ip.IsPrivate() ||
-		ip.IsLoopback() || ip.IsLinkLocalUnicast() ||
-		ip.IsLinkLocalMulticast() || ip.IsUnspecified()
+// Reject the whole DNS answer if it contains any internal address.
+func publicAddresses(ctx context.Context, host string) ([]net.IPAddr, error) {
+	ips, err := lookupIPAddr(ctx, host)
+	if err != nil {
+		return nil, fmt.Errorf("resolve %s: %w", host, err)
+	}
+	if len(ips) == 0 {
+		return nil, fmt.Errorf("no addresses found for %s", host)
+	}
+	for _, candidate := range ips {
+		if urlsafe.IsInternalIP(candidate.IP) {
+			return nil, fmt.Errorf("refusing internal address %s for %s", candidate.IP, host)
+		}
+	}
+	return ips, nil
 }
 
 func safeDialContext(ctx context.Context, network, address string) (net.Conn, error) {
@@ -104,17 +94,10 @@ func safeDialContext(ctx context.Context, network, address string) (net.Conn, er
 	if err != nil {
 		return nil, fmt.Errorf("split dial address: %w", err)
 	}
-	ips, err := lookupIPAddr(ctx, host)
+	// Recheck DNS at connection time and dial only the approved IPs.
+	ips, err := publicAddresses(ctx, host)
 	if err != nil {
-		return nil, fmt.Errorf("resolve %s: %w", host, err)
-	}
-	for _, candidate := range ips {
-		if isPrivateIP(candidate.IP) {
-			return nil, fmt.Errorf("refusing private/internal dial target %s for %s", candidate.IP, host)
-		}
-	}
-	if len(ips) == 0 {
-		return nil, fmt.Errorf("no addresses found for %s", host)
+		return nil, err
 	}
 	var dialErrors []error
 	for _, candidate := range ips {
@@ -147,7 +130,7 @@ func newSafeHTTPClient(timeout time.Duration) *http.Client {
 			if len(via) >= maxRedirects {
 				return fmt.Errorf("too many redirects")
 			}
-			return validateURLContext(req.Context(), req.URL.String())
+			return validateDestination(req.Context(), req.URL)
 		},
 	}
 }
@@ -188,18 +171,14 @@ func extractDomainFromURL(pageURL string) (string, error) {
 
 // getAllDomainsFromPage retrieves all unique domain names from a webpage
 func getAllDomainsFromPage(ctx context.Context, pageURL string) (map[string]bool, error) {
-	// Validate the URL before making the request
-	if err := validateURLContext(ctx, pageURL); err != nil {
+	req, err := newDiscoveryRequest(ctx, pageURL)
+	if err != nil {
 		return nil, fmt.Errorf("invalid URL: %w", err)
 	}
 
 	client := newSafeHTTPClient(time.Second * timeoutSeconds)
 	defer client.CloseIdleConnections()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, pageURL, nil)
-	if err != nil {
-		return nil, err
-	}
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, err
@@ -213,10 +192,7 @@ func getAllDomainsFromPage(ctx context.Context, pageURL string) (map[string]bool
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, fmt.Errorf("fetch page: unexpected status %s", resp.Status)
 	}
-	submittedURL, err := url.Parse(pageURL)
-	if err != nil {
-		return nil, err
-	}
+	submittedURL := req.URL
 	baseURL := submittedURL
 	if resp.Request != nil && resp.Request.URL != nil {
 		baseURL = resp.Request.URL
@@ -348,14 +324,9 @@ func findPreferredRSSFeed(ctx context.Context, origin string, originalURL string
 
 // checkRSSFeed checks if the given URL is a valid RSS feed
 func checkRSSFeed(ctx context.Context, client *http.Client, feedURL string) bool {
-	// Validate the URL before making the request
-	if err := validateURLContext(ctx, feedURL); err != nil {
-		slog.Debug(fmt.Sprintf("Skipping invalid RSS feed URL %s: %v", feedURL, err))
-		return false
-	}
-
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, feedURL, nil)
+	req, err := newDiscoveryRequest(ctx, feedURL)
 	if err != nil {
+		slog.Debug("Skipping invalid feed URL", "error", err)
 		return false
 	}
 	resp, err := client.Do(req)
