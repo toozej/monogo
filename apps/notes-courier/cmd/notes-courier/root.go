@@ -12,8 +12,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
+	"github.com/toozej/monogo/pkg/logging"
 
 	"github.com/toozej/monogo/apps/notes-courier/internal/config"
 	"github.com/toozej/monogo/apps/notes-courier/internal/converter"
@@ -27,7 +27,7 @@ import (
 var (
 	conf config.Config
 	// debug controls the logging level for the application.
-	// When true, debug-level logging is enabled through logrus.
+	// When true, debug-level logging is enabled through slog.
 	debug bool
 )
 
@@ -66,9 +66,7 @@ var confEffective = func() config.Config {
 
 // rootCmdPreRun performs setup operations before executing the root command.
 func rootCmdPreRun(cmd *cobra.Command, args []string) {
-	if debug {
-		log.SetLevel(log.DebugLevel)
-	}
+	logging.ConfigureCLI(debug)
 }
 
 // Execute starts the command-line interface execution.
