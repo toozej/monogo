@@ -10,7 +10,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/config"
 	"github.com/zmb3/spotify/v2"
 	spotifyauth "github.com/zmb3/spotify/v2/auth"
@@ -21,7 +22,7 @@ import (
 type Client struct {
 	client     *spotify.Client
 	config     config.SpotifyConfig
-	logger     *logrus.Logger
+	logger     *slog.Logger
 	token      *oauth2.Token
 	tokenMu    sync.RWMutex
 	ctx        context.Context
@@ -42,7 +43,7 @@ type TokenData struct {
 }
 
 // NewClient creates a new Spotify client with user authentication flow
-func NewClient(cfg config.SpotifyConfig, logger *logrus.Logger) (*Client, error) {
+func NewClient(cfg config.SpotifyConfig, logger *slog.Logger) (*Client, error) {
 	if cfg.ClientID == "" || cfg.ClientSecret == "" {
 		return nil, fmt.Errorf("spotify client ID and secret are required")
 	}
@@ -62,10 +63,10 @@ func NewClient(cfg config.SpotifyConfig, logger *logrus.Logger) (*Client, error)
 		spotifyauth.WithClientSecret(cfg.ClientSecret),
 	)
 
-	logger.WithFields(logrus.Fields{
-		"client_id":    cfg.ClientID,
-		"redirect_url": cfg.RedirectURL,
-	}).Info("Initialized Spotify authenticator")
+	logger.With(
+		"client_id", cfg.ClientID,
+		"redirect_url", cfg.RedirectURL,
+	).Info("Initialized Spotify authenticator")
 
 	// Validate redirect URL is configured
 	if cfg.RedirectURL == "" {
@@ -76,7 +77,7 @@ func NewClient(cfg config.SpotifyConfig, logger *logrus.Logger) (*Client, error)
 	// Get token file path from config
 	tokenFile, err := cfg.GetTokenFilePath()
 	if err != nil {
-		logger.WithError(err).Warn("Could not determine token file path, authentication will be required each time")
+		logger.With("error", err).Warn("Could not determine token file path, authentication will be required each time")
 	}
 
 	client := &Client{
@@ -93,7 +94,7 @@ func NewClient(cfg config.SpotifyConfig, logger *logrus.Logger) (*Client, error)
 	// Try to load existing token
 	if tokenFile != "" {
 		if client.loadToken() {
-			logger.WithField("token_file", tokenFile).Info("Loaded existing Spotify authentication token")
+			logger.With("token_file", tokenFile).Info("Loaded existing Spotify authentication token")
 
 			// Test the token by creating a client and checking if it works
 			if client.validateStoredToken() {
@@ -103,7 +104,7 @@ func NewClient(cfg config.SpotifyConfig, logger *logrus.Logger) (*Client, error)
 				logger.Info("🔄 Existing token is invalid or expired, will attempt refresh or re-authentication")
 			}
 		} else {
-			logger.WithField("token_file", tokenFile).Debug("No existing token found")
+			logger.With("token_file", tokenFile).Debug("No existing token found")
 		}
 	}
 
@@ -163,20 +164,20 @@ func (c *Client) CompleteAuth(code, state string) error {
 	// Test the authentication by fetching current user info
 	user, err := c.client.CurrentUser(c.ctx)
 	if err != nil {
-		c.logger.WithError(err).Error("Failed to verify authentication by getting current user")
+		c.logger.With("error", err).Error("Failed to verify authentication by getting current user")
 		return fmt.Errorf("authentication verification failed: %w", err)
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"user_id":           user.ID,
-		"user_display_name": user.DisplayName,
-	}).Info("Authentication verified successfully")
+	c.logger.With(
+		"user_id", user.ID,
+		"user_display_name", user.DisplayName,
+	).Info("Authentication verified successfully")
 
 	// Save the token for future use
 	if err := c.saveTokenUnsafe(); err != nil {
-		c.logger.WithError(err).Warn("Failed to save authentication token, will require re-authentication next time")
+		c.logger.With("error", err).Warn("Failed to save authentication token, will require re-authentication next time")
 	} else {
-		c.logger.WithField("token_file", c.tokenFile).Info("💾 Authentication token saved successfully - no re-authentication needed next time!")
+		c.logger.With("token_file", c.tokenFile).Info("💾 Authentication token saved successfully - no re-authentication needed next time!")
 	}
 
 	return nil
@@ -227,7 +228,7 @@ func (c *Client) RefreshToken() error {
 
 	// Save the refreshed token
 	if err := c.saveTokenUnsafe(); err != nil {
-		c.logger.WithError(err).Warn("Failed to save refreshed token")
+		c.logger.With("error", err).Warn("Failed to save refreshed token")
 	} else {
 		c.logger.Debug("Refreshed token saved successfully")
 	}
@@ -245,17 +246,17 @@ func (c *Client) SearchArtist(query string) (*Artist, error) {
 		return nil, fmt.Errorf("failed to refresh token: %w", err)
 	}
 
-	c.logger.WithField("query", query).Debug("Searching for artist using Spotify library")
+	c.logger.With("query", query).Debug("Searching for artist using Spotify library")
 
 	// Use the library's Search method following the examples
 	results, err := c.client.Search(c.ctx, query, spotify.SearchTypeArtist)
 	if err != nil {
-		c.logger.WithError(err).WithField("query", query).Error("Failed to search for artist")
+		c.logger.With("error", err).With("query", query).Error("Failed to search for artist")
 		return nil, fmt.Errorf("failed to search for artist: %w", err)
 	}
 
 	if results.Artists == nil || len(results.Artists.Artists) == 0 {
-		c.logger.WithField("query", query).Warn("No artists found")
+		c.logger.With("query", query).Warn("No artists found")
 		return nil, fmt.Errorf("no artists found for query: %s", query)
 	}
 
@@ -269,12 +270,12 @@ func (c *Client) SearchArtist(query string) (*Artist, error) {
 		Genres: spotifyArtist.Genres,
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"query":       query,
-		"artist_id":   artist.ID,
-		"artist_name": artist.Name,
-		"genres":      artist.Genres,
-	}).Debug("Artist found using Spotify library")
+	c.logger.With(
+		"query", query,
+		"artist_id", artist.ID,
+		"artist_name", artist.Name,
+		"genres", artist.Genres,
+	).Debug("Artist found using Spotify library")
 
 	return artist, nil
 }
@@ -289,17 +290,17 @@ func (c *Client) GetArtistTopTracks(artistID string) ([]Track, error) {
 		return nil, fmt.Errorf("failed to refresh token: %w", err)
 	}
 
-	c.logger.WithField("artist_id", artistID).Debug("Getting artist top tracks using Spotify library")
+	c.logger.With("artist_id", artistID).Debug("Getting artist top tracks using Spotify library")
 
 	// Get top tracks for the artist using library method with market parameter
 	topTracks, err := c.client.GetArtistsTopTracks(c.ctx, spotify.ID(artistID), spotify.CountryUSA)
 	if err != nil {
-		c.logger.WithError(err).WithField("artist_id", artistID).Error("Failed to get artist top tracks")
+		c.logger.With("error", err).With("artist_id", artistID).Error("Failed to get artist top tracks")
 		return nil, fmt.Errorf("failed to get top tracks for artist %s: %w", artistID, err)
 	}
 
 	if len(topTracks) == 0 {
-		c.logger.WithField("artist_id", artistID).Warn("No top tracks found for artist")
+		c.logger.With("artist_id", artistID).Warn("No top tracks found for artist")
 		return []Track{}, nil
 	}
 
@@ -339,11 +340,11 @@ func (c *Client) GetArtistTopTracks(artistID string) ([]Track, error) {
 		trackNames[i] = spotifyTrack.Name
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"artist_id":    artistID,
-		"tracks_found": len(tracks),
-		"track_names":  trackNames,
-	}).Debug("Retrieved artist top tracks using Spotify library")
+	c.logger.With(
+		"artist_id", artistID,
+		"tracks_found", len(tracks),
+		"track_names", trackNames,
+	).Debug("Retrieved artist top tracks using Spotify library")
 
 	return tracks, nil
 }
@@ -363,24 +364,24 @@ func (c *Client) GetUserPlaylists(folderName string) ([]Playlist, error) {
 	// Get current user first to validate authentication
 	currentUser, err := c.client.CurrentUser(c.ctx)
 	if err != nil {
-		c.logger.WithError(err).Error("Failed to get current user")
+		c.logger.With("error", err).Error("Failed to get current user")
 		return nil, fmt.Errorf("failed to get current user: %w", err)
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"user_id":           currentUser.ID,
-		"user_display_name": currentUser.DisplayName,
-	}).Debug("Successfully validated user authentication")
+	c.logger.With(
+		"user_id", currentUser.ID,
+		"user_display_name", currentUser.DisplayName,
+	).Debug("Successfully validated user authentication")
 
 	// Get all user playlists
 	playlistPage, err := c.client.CurrentUsersPlaylists(c.ctx)
 	if err != nil {
-		c.logger.WithError(err).Error("Failed to get user playlists")
+		c.logger.With("error", err).Error("Failed to get user playlists")
 		return nil, fmt.Errorf("failed to get user playlists: %w", err)
 	}
 
 	allPlaylists := playlistPage.Playlists
-	c.logger.WithField("total_playlists", len(allPlaylists)).Debug("Retrieved user playlists")
+	c.logger.With("total_playlists", len(allPlaylists)).Debug("Retrieved user playlists")
 
 	// Convert to our Playlist type and filter to user-owned only
 	var userPlaylists []Playlist
@@ -399,7 +400,7 @@ func (c *Client) GetUserPlaylists(folderName string) ([]Playlist, error) {
 		}
 	}
 
-	c.logger.WithField("user_playlists", len(userPlaylists)).Debug("Filtered to user-owned playlists")
+	c.logger.With("user_playlists", len(userPlaylists)).Debug("Filtered to user-owned playlists")
 	return userPlaylists, nil
 }
 
@@ -417,11 +418,11 @@ func (c *Client) AddTracksToPlaylist(playlistID string, trackIDs []string) error
 		return fmt.Errorf("failed to refresh token: %w", err)
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"playlist_id": playlistID,
-		"track_count": len(trackIDs),
-		"track_ids":   trackIDs,
-	}).Debug("Adding tracks to playlist using Spotify library")
+	c.logger.With(
+		"playlist_id", playlistID,
+		"track_count", len(trackIDs),
+		"track_ids", trackIDs,
+	).Debug("Adding tracks to playlist using Spotify library")
 
 	// Convert string IDs to Spotify IDs following library patterns
 	spotifyIDs := make([]spotify.ID, len(trackIDs))
@@ -432,19 +433,19 @@ func (c *Client) AddTracksToPlaylist(playlistID string, trackIDs []string) error
 	// Add tracks to playlist using library method
 	_, err := c.client.AddTracksToPlaylist(c.ctx, spotify.ID(playlistID), spotifyIDs...)
 	if err != nil {
-		c.logger.WithError(err).WithFields(logrus.Fields{
-			"playlist_id": playlistID,
-			"track_count": len(trackIDs),
-			"track_ids":   trackIDs,
-		}).Error("Failed to add tracks to playlist")
+		c.logger.With("error", err).With(
+			"playlist_id", playlistID,
+			"track_count", len(trackIDs),
+			"track_ids", trackIDs,
+		).Error("Failed to add tracks to playlist")
 		return fmt.Errorf("failed to add tracks to playlist %s: %w", playlistID, err)
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"playlist_id": playlistID,
-		"track_count": len(trackIDs),
-		"track_ids":   trackIDs,
-	}).Debug("Successfully added tracks to playlist using Spotify library")
+	c.logger.With(
+		"playlist_id", playlistID,
+		"track_count", len(trackIDs),
+		"track_ids", trackIDs,
+	).Debug("Successfully added tracks to playlist using Spotify library")
 
 	return nil
 }
@@ -463,16 +464,16 @@ func (c *Client) CheckTracksInPlaylist(playlistID string, trackIDs []string) ([]
 		return nil, fmt.Errorf("failed to refresh token: %w", err)
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"playlist_id": playlistID,
-		"track_count": len(trackIDs),
-		"track_ids":   trackIDs,
-	}).Debug("Checking tracks in playlist using Spotify library")
+	c.logger.With(
+		"playlist_id", playlistID,
+		"track_count", len(trackIDs),
+		"track_ids", trackIDs,
+	).Debug("Checking tracks in playlist using Spotify library")
 
 	// Get all tracks from the playlist using library method
 	items, err := c.client.GetPlaylistItems(c.ctx, spotify.ID(playlistID))
 	if err != nil {
-		c.logger.WithError(err).WithField("playlist_id", playlistID).Error("Failed to get playlist items")
+		c.logger.With("error", err).With("playlist_id", playlistID).Error("Failed to get playlist items")
 		return nil, fmt.Errorf("failed to get playlist items: %w", err)
 	}
 
@@ -488,11 +489,11 @@ func (c *Client) CheckTracksInPlaylist(playlistID string, trackIDs []string) ([]
 		}
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"playlist_id":          playlistID,
-		"existing_track_count": len(existingTracks),
-		"existing_track_names": existingTrackNames,
-	}).Debug("Retrieved existing tracks from playlist")
+	c.logger.With(
+		"playlist_id", playlistID,
+		"existing_track_count", len(existingTracks),
+		"existing_track_names", existingTrackNames,
+	).Debug("Retrieved existing tracks from playlist")
 
 	// Check each provided track ID
 	results := make([]bool, len(trackIDs))
@@ -507,11 +508,11 @@ func (c *Client) CheckTracksInPlaylist(playlistID string, trackIDs []string) ([]
 		}
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"playlist_id":     playlistID,
-		"track_count":     len(trackIDs),
-		"duplicate_count": duplicateCount,
-	}).Debug("Checked tracks in playlist using Spotify library")
+	c.logger.With(
+		"playlist_id", playlistID,
+		"track_count", len(trackIDs),
+		"duplicate_count", duplicateCount,
+	).Debug("Checked tracks in playlist using Spotify library")
 
 	return results, nil
 }
@@ -526,26 +527,26 @@ func (c *Client) CreatePlaylist(name, description string, public bool) (*Playlis
 		return nil, fmt.Errorf("failed to refresh token: %w", err)
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"playlist_name": name,
-		"description":   description,
-		"public":        public,
-	}).Debug("Creating new playlist using Spotify library")
+	c.logger.With(
+		"playlist_name", name,
+		"description", description,
+		"public", public,
+	).Debug("Creating new playlist using Spotify library")
 
 	// Get current user to create playlist for
 	currentUser, err := c.client.CurrentUser(c.ctx)
 	if err != nil {
-		c.logger.WithError(err).Error("Failed to get current user for playlist creation")
+		c.logger.With("error", err).Error("Failed to get current user for playlist creation")
 		return nil, fmt.Errorf("failed to get current user: %w", err)
 	}
 
 	// Create playlist using library method
 	spotifyPlaylist, err := c.client.CreatePlaylistForUser(c.ctx, currentUser.ID, name, description, public, false)
 	if err != nil {
-		c.logger.WithError(err).WithFields(logrus.Fields{
-			"playlist_name": name,
-			"user_id":       currentUser.ID,
-		}).Error("Failed to create playlist")
+		c.logger.With("error", err).With(
+			"playlist_name", name,
+			"user_id", currentUser.ID,
+		).Error("Failed to create playlist")
 		return nil, fmt.Errorf("failed to create playlist %s: %w", name, err)
 	}
 
@@ -558,11 +559,11 @@ func (c *Client) CreatePlaylist(name, description string, public bool) (*Playlis
 		IsIncoming: false,
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"playlist_id":   playlist.ID,
-		"playlist_name": playlist.Name,
-		"user_id":       currentUser.ID,
-	}).Info("Successfully created new playlist")
+	c.logger.With(
+		"playlist_id", playlist.ID,
+		"playlist_name", playlist.Name,
+		"user_id", currentUser.ID,
+	).Info("Successfully created new playlist")
 
 	return playlist, nil
 }
@@ -579,14 +580,14 @@ func (c *Client) loadToken() bool {
 	data, err := os.ReadFile(c.tokenFile)
 	if err != nil {
 		if !os.IsNotExist(err) {
-			c.logger.WithError(err).Debug("Failed to read token file")
+			c.logger.With("error", err).Debug("Failed to read token file")
 		}
 		return false
 	}
 
 	var tokenData TokenData
 	if err := json.Unmarshal(data, &tokenData); err != nil {
-		c.logger.WithError(err).Debug("Failed to parse token file")
+		c.logger.With("error", err).Debug("Failed to parse token file")
 		return false
 	}
 
@@ -650,7 +651,7 @@ func (c *Client) validateStoredToken() bool {
 	// Try to get current user info to validate the token
 	_, err := testClient.CurrentUser(c.ctx)
 	if err != nil {
-		c.logger.WithError(err).Debug("Stored token validation failed")
+		c.logger.With("error", err).Debug("Stored token validation failed")
 		return false
 	}
 

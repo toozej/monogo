@@ -1,22 +1,24 @@
 package search
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
+	"log/slog"
+
 	"github.com/sahilm/fuzzy"
-	"github.com/sirupsen/logrus"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/types"
 )
 
 // FuzzySongSearcher implements fuzzy matching for both artist and song search
 type FuzzySongSearcher struct {
 	musicClient types.MusicService
-	logger      *logrus.Logger
+	logger      *slog.Logger
 }
 
 // NewFuzzySongSearcher creates a new fuzzy song searcher
-func NewFuzzySongSearcher(musicSvc types.MusicService, logger *logrus.Logger) *FuzzySongSearcher {
+func NewFuzzySongSearcher(musicSvc types.MusicService, logger *slog.Logger) *FuzzySongSearcher {
 	return &FuzzySongSearcher{
 		musicClient: musicSvc,
 		logger:      logger,
@@ -48,18 +50,18 @@ func (f *FuzzySongSearcher) FindBestSongMatchWithAlbum(artistQuery, songQuery, a
 		return nil, fmt.Errorf("artist query cannot be empty")
 	}
 
-	f.logger.WithFields(logrus.Fields{
-		"artist_query": artistQuery,
-		"song_query":   songQuery,
-		"album_query":  albumQuery,
-	}).Debug("Starting fuzzy song search")
+	f.logger.With(
+		"artist_query", artistQuery,
+		"song_query", songQuery,
+		"album_query", albumQuery,
+	).Debug("Starting fuzzy song search")
 
 	// First, search for the artist
 	artist, err := f.musicClient.SearchArtist(artistQuery)
 	if err != nil {
-		f.logger.WithError(err).WithFields(logrus.Fields{
-			"artist_query": artistQuery,
-		}).Error("Failed to search for artist")
+		f.logger.With("error", err).With(
+			"artist_query", artistQuery,
+		).Error("Failed to search for artist")
 		return nil, fmt.Errorf("failed to search for artist: %w", err)
 	}
 
@@ -69,10 +71,10 @@ func (f *FuzzySongSearcher) FindBestSongMatchWithAlbum(artistQuery, songQuery, a
 	// Get top tracks for the artist
 	tracks, err := f.musicClient.GetArtistTopTracks(artist.ID)
 	if err != nil {
-		f.logger.WithError(err).WithFields(logrus.Fields{
-			"artist_id":   artist.ID,
-			"artist_name": artist.Name,
-		}).Error("Failed to get artist tracks")
+		f.logger.With("error", err).With(
+			"artist_id", artist.ID,
+			"artist_name", artist.Name,
+		).Error("Failed to get artist tracks")
 		return nil, fmt.Errorf("failed to get artist tracks: %w", err)
 	}
 
@@ -133,26 +135,26 @@ func (f *FuzzySongSearcher) FindBestSongMatchWithAlbum(artistQuery, songQuery, a
 	}
 
 	// Log basic match information at Info level
-	f.logger.WithFields(logrus.Fields{
-		"artist_query":       artistQuery,
-		"song_query":         songQuery,
-		"matched_artist":     artist.Name,
-		"matched_song":       bestTrack.Name,
-		"overall_confidence": overallConfidence,
-	}).Info("Found song match")
+	f.logger.With(
+		"artist_query", artistQuery,
+		"song_query", songQuery,
+		"matched_artist", artist.Name,
+		"matched_song", bestTrack.Name,
+		"overall_confidence", overallConfidence,
+	).Info("Found song match")
 
 	// Log detailed album matching information at Debug level to avoid verbosity in production
 	if albumQuery != "" {
-		f.logger.WithFields(logrus.Fields{
-			"album_query":        albumQuery,
-			"matched_album":      bestTrack.Album.Name,
-			"album_confidence":   bestAlbumConfidence,
-			"artist_confidence":  artistConfidence,
-			"song_confidence":    bestSongConfidence,
-			"confidence_weights": "artist:50%, song:35%, album:15%",
-			"confidence_calculation": fmt.Sprintf("(%.3f * 0.5) + (%.3f * 0.35) + (%.3f * 0.15) = %.3f",
+		f.logger.With(
+			"album_query", albumQuery,
+			"matched_album", bestTrack.Album.Name,
+			"album_confidence", bestAlbumConfidence,
+			"artist_confidence", artistConfidence,
+			"song_confidence", bestSongConfidence,
+			"confidence_weights", "artist:50%, song:35%, album:15%",
+			"confidence_calculation", fmt.Sprintf("(%.3f * 0.5) + (%.3f * 0.35) + (%.3f * 0.15) = %.3f",
 				artistConfidence, bestSongConfidence, bestAlbumConfidence, overallConfidence),
-		}).Debug("Album matching details")
+		).Debug("Album matching details")
 	}
 
 	return result, nil
@@ -212,29 +214,29 @@ func (f *FuzzySongSearcher) calculateMatchConfidence(query, itemName string) flo
 func (f *FuzzySongSearcher) calculateAlbumConfidence(albumQuery string, track *types.Track) float64 {
 	// Handle empty/null album queries - return neutral score
 	if strings.TrimSpace(albumQuery) == "" {
-		f.logger.WithFields(logrus.Fields{
-			"reason": "empty_album_query",
-		}).Trace("Using neutral album confidence")
+		f.logger.With(
+			"reason", "empty_album_query",
+		).Log(context.Background(), slog.LevelDebug-4, "Using neutral album confidence")
 		return 0.5
 	}
 
 	// Handle tracks with no album information - return neutral score
 	if track == nil || strings.TrimSpace(track.Album.Name) == "" {
-		f.logger.WithFields(logrus.Fields{
-			"reason":      "missing_track_album_data",
-			"album_query": albumQuery,
-		}).Trace("Using neutral album confidence")
+		f.logger.With(
+			"reason", "missing_track_album_data",
+			"album_query", albumQuery,
+		).Log(context.Background(), slog.LevelDebug-4, "Using neutral album confidence")
 		return 0.5
 	}
 
 	// Use the same fuzzy matching logic as other fields
 	confidence := f.calculateMatchConfidence(albumQuery, track.Album.Name)
 
-	f.logger.WithFields(logrus.Fields{
-		"album_query": albumQuery,
-		"track_album": track.Album.Name,
-		"confidence":  confidence,
-	}).Trace("Calculated album confidence")
+	f.logger.With(
+		"album_query", albumQuery,
+		"track_album", track.Album.Name,
+		"confidence", confidence,
+	).Log(context.Background(), slog.LevelDebug-4, "Calculated album confidence")
 
 	return confidence
 }

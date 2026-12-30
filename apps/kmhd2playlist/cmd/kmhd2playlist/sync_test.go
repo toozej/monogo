@@ -3,16 +3,19 @@ package cmd
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"testing"
 	"time"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/api"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/config"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/search"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/types"
+	"github.com/toozej/monogo/pkg/logging"
 )
 
 func TestNewSyncCmd(t *testing.T) {
@@ -63,8 +66,7 @@ func TestSyncSongsToService(t *testing.T) {
 	}
 
 	// Create real fuzzy song searcher with mock spotify
-	logger := log.New()
-	logger.SetLevel(log.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 	fuzzySongSearcher := search.NewFuzzySongSearcher(mockSpotify, logger)
 
 	songs := []types.Song{
@@ -271,8 +273,7 @@ func TestRunSingleSyncIntegration(t *testing.T) {
 	}
 
 	// Create fuzzy song searcher
-	logger := log.New()
-	logger.SetLevel(log.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 	fuzzySongSearcher := search.NewFuzzySongSearcher(mockSpotify, logger)
 
 	targetPlaylist := types.Playlist{ID: "playlist1", Name: "Test Playlist"}
@@ -309,7 +310,7 @@ func TestSyncSongsRetriesFailedAddition(t *testing.T) {
 		tracks: []types.Track{{ID: "track1", Name: "Kind of Blue"}},
 		addErr: fmt.Errorf("temporary add failure"),
 	}
-	searcher := search.NewFuzzySongSearcher(mockSpotify, log.New())
+	searcher := search.NewFuzzySongSearcher(mockSpotify, slog.Default())
 	songs := []types.Song{{Artist: "Miles Davis", Title: "Kind of Blue"}}
 	seenSongs := make(map[string]bool)
 	playlist := types.Playlist{ID: "playlist1", Name: "KMHD"}
@@ -330,7 +331,7 @@ func TestSyncSongsFailsClosedWhenDuplicateCheckFails(t *testing.T) {
 		tracks:   []types.Track{{ID: "track1", Name: "Kind of Blue"}},
 		checkErr: fmt.Errorf("playlist lookup unavailable"),
 	}
-	searcher := search.NewFuzzySongSearcher(mockSpotify, log.New())
+	searcher := search.NewFuzzySongSearcher(mockSpotify, slog.Default())
 	seenSongs := make(map[string]bool)
 
 	err := syncSongsToService(
@@ -351,7 +352,7 @@ func TestSyncSongsFailsClosedWhenDuplicateCheckResultIsIncomplete(t *testing.T) 
 		tracks:   []types.Track{{ID: "track1", Name: "Kind of Blue"}},
 		existing: []bool{},
 	}
-	searcher := search.NewFuzzySongSearcher(mockSpotify, log.New())
+	searcher := search.NewFuzzySongSearcher(mockSpotify, slog.Default())
 	seenSongs := make(map[string]bool)
 
 	err := syncSongsToService(
@@ -372,7 +373,7 @@ func TestSyncSongsMarksConfirmedExistingTrack(t *testing.T) {
 		tracks:   []types.Track{{ID: "track1", Name: "Kind of Blue"}},
 		existing: []bool{true},
 	}
-	searcher := search.NewFuzzySongSearcher(mockSpotify, log.New())
+	searcher := search.NewFuzzySongSearcher(mockSpotify, slog.Default())
 	seenSongs := make(map[string]bool)
 
 	err := syncSongsToService(
@@ -398,8 +399,7 @@ func TestSyncWithAPIUnavailable(t *testing.T) {
 		playlists: []types.Playlist{{ID: "playlist1", Name: "Test Playlist"}},
 	}
 
-	logger := log.New()
-	logger.SetLevel(log.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 	fuzzySongSearcher := search.NewFuzzySongSearcher(mockSpotify, logger)
 
 	targetPlaylist := types.Playlist{ID: "playlist1", Name: "Test Playlist"}
@@ -434,8 +434,7 @@ func TestSongMatchingCompatibility(t *testing.T) {
 		}},
 	}
 
-	logger := log.New()
-	logger.SetLevel(log.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 	fuzzySongSearcher := search.NewFuzzySongSearcher(mockSpotify, logger)
 
 	// Test that fuzzy matching works with JSON-sourced songs including album information
@@ -515,8 +514,7 @@ func TestAPIToSpotifyEndToEnd(t *testing.T) {
 		tracks:    tracks,
 	}
 
-	logger := log.New()
-	logger.SetLevel(log.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 	fuzzySongSearcher := search.NewFuzzySongSearcher(mockSpotify, logger)
 
 	targetPlaylist := types.Playlist{ID: "test-playlist", Name: "KMHD Test"}
@@ -571,8 +569,7 @@ func TestRunContinuousSyncStopsOnContextCancellation(t *testing.T) {
 		playlists: []types.Playlist{{ID: "playlist1", Name: "KMHD"}},
 		tracks:    []types.Track{{ID: "track1", Name: "Kind of Blue"}},
 	}
-	logger := log.New()
-	logger.SetLevel(log.ErrorLevel)
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 	searcher := search.NewFuzzySongSearcher(mockSpotify, logger)
 	targetPlaylist := types.Playlist{ID: "playlist1", Name: "KMHD"}
 
@@ -620,7 +617,7 @@ func TestRunContinuousSyncRotatesPlaylistUsingCycleMonth(t *testing.T) {
 			cancel()
 		}
 	}
-	searcher := search.NewFuzzySongSearcher(mockSpotify, log.New())
+	searcher := search.NewFuzzySongSearcher(mockSpotify, slog.Default())
 	nowCalls := 0
 	now := func() time.Time {
 		nowCalls++
@@ -666,7 +663,7 @@ func TestRunContinuousSyncAvoidsStalePlaylistAtInitialMonthBoundary(t *testing.T
 		playlistErrors: []error{fmt.Errorf("temporary initial playlist lookup failure"), nil},
 	}
 	mockSpotify.afterAdd = cancel
-	searcher := search.NewFuzzySongSearcher(mockSpotify, log.New())
+	searcher := search.NewFuzzySongSearcher(mockSpotify, slog.Default())
 
 	err := runContinuousSyncWithSchedule(
 		ctx,
@@ -716,8 +713,7 @@ func TestAPIErrorHandling(t *testing.T) {
 				playlists: []types.Playlist{{ID: "test", Name: "Test"}},
 			}
 
-			logger := log.New()
-			logger.SetLevel(log.ErrorLevel)
+			logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 			fuzzySongSearcher := search.NewFuzzySongSearcher(mockSpotify, logger)
 
 			targetPlaylist := types.Playlist{ID: "test", Name: "Test"}

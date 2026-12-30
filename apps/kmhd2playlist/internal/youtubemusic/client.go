@@ -13,7 +13,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/config"
 )
 
@@ -29,7 +30,7 @@ const (
 
 type Client struct {
 	config        config.YouTubeMusicConfig
-	logger        *logrus.Logger
+	logger        *slog.Logger
 	cookie        string
 	authHeaders   http.Header
 	clientVersion string
@@ -58,7 +59,7 @@ func newContext(clientVersion string) contextPayload {
 	return ctx
 }
 
-func NewClient(cfg config.YouTubeMusicConfig, logger *logrus.Logger) (*Client, error) {
+func NewClient(cfg config.YouTubeMusicConfig, logger *slog.Logger) (*Client, error) {
 	authHeaders, err := loadAuthHeaders(cfg.AuthFilePath)
 	if err != nil {
 		return nil, err
@@ -80,7 +81,7 @@ func NewClient(cfg config.YouTubeMusicConfig, logger *logrus.Logger) (*Client, e
 
 	tokenFile, err := cfg.GetTokenFilePath()
 	if err != nil {
-		logger.WithError(err).Warn("Could not determine token file path")
+		logger.With("error", err).Warn("Could not determine token file path")
 	}
 	configuredClientVersion := clientVersionFromHeaders(authHeaders)
 
@@ -98,17 +99,17 @@ func NewClient(cfg config.YouTubeMusicConfig, logger *logrus.Logger) (*Client, e
 
 	client.loadAuthState()
 
-	logger.WithFields(logrus.Fields{
-		"auth_source":        client.authSource,
-		"has_cookie":         cookie != "",
-		"cookie_length":      len(cookie),
-		"sapisid_found":      cookieHasKey(cookie, "SAPISID"),
-		"sec3papisid":        cookieHasKey(cookie, "__Secure-3PAPISID"),
-		"client_version":     client.clientVersion,
-		"visitor_id_present": client.authHeaders.Get("X-Goog-Visitor-Id") != "",
-		"token_file":         tokenFile,
-		"token_writable":     tokenFileWritable(tokenFile),
-	}).Info("YouTube Music client initialized")
+	logger.With(
+		"auth_source", client.authSource,
+		"has_cookie", cookie != "",
+		"cookie_length", len(cookie),
+		"sapisid_found", cookieHasKey(cookie, "SAPISID"),
+		"sec3papisid", cookieHasKey(cookie, "__Secure-3PAPISID"),
+		"client_version", client.clientVersion,
+		"visitor_id_present", client.authHeaders.Get("X-Goog-Visitor-Id") != "",
+		"token_file", tokenFile,
+		"token_writable", tokenFileWritable(tokenFile),
+	).Info("YouTube Music client initialized")
 
 	return client, nil
 }
@@ -271,7 +272,7 @@ func (c *Client) doRequest(endpoint string, body any) ([]byte, error) {
 		req.Header.Set("X-Origin", req.Header.Get("Origin"))
 	}
 	if authHeader, err := c.authorizationHeader(); err != nil {
-		c.logger.WithError(err).Debug("Skipping Authorization header for YouTube Music request")
+		c.logger.With("error", err).Debug("Skipping Authorization header for YouTube Music request")
 	} else {
 		req.Header.Set("Authorization", authHeader)
 	}
@@ -288,22 +289,22 @@ func (c *Client) doRequest(endpoint string, body any) ([]byte, error) {
 		c.mu.Unlock()
 		responseBody, readErr := io.ReadAll(resp.Body)
 		if readErr != nil {
-			c.logger.WithError(readErr).Warn("Could not read YouTube Music unauthorized response")
+			c.logger.With("error", readErr).Warn("Could not read YouTube Music unauthorized response")
 		}
 		cookieLen := len(c.cookie)
 		hasS := cookieHasKey(c.cookie, "SAPISID")
 		has3P := cookieHasKey(c.cookie, "__Secure-3PAPISID")
-		c.logger.WithFields(logrus.Fields{
-			"endpoint":              endpoint,
-			"cookie_set":            cookieLen > 0,
-			"cookie_length":         cookieLen,
-			"sapisid_present":       hasS,
-			"sec3papisid":           has3P,
-			"auth_source":           c.authSource,
-			"client_name":           clientName,
-			"client_version":        c.clientVersion,
-			"youtube_error_message": responseErrorMessage(responseBody),
-		}).Warn("YouTube Music rejected the request as unauthorized")
+		c.logger.With(
+			"endpoint", endpoint,
+			"cookie_set", cookieLen > 0,
+			"cookie_length", cookieLen,
+			"sapisid_present", hasS,
+			"sec3papisid", has3P,
+			"auth_source", c.authSource,
+			"client_name", clientName,
+			"client_version", c.clientVersion,
+			"youtube_error_message", responseErrorMessage(responseBody),
+		).Warn("YouTube Music rejected the request as unauthorized")
 		advice := "cookie may be invalid or expired"
 		if cookieLen == 0 {
 			advice = "authentication cookie is empty; provide YOUTUBEMUSIC_AUTH_FILE_PATH with browser request headers or set the legacy YOUTUBEMUSIC_COOKIE value"
@@ -364,7 +365,7 @@ func (c *Client) CompleteAuth(cookie, _ string) error {
 	c.isAuthed = true
 
 	if err := c.saveAuthState(); err != nil {
-		c.logger.WithError(err).Warn("Failed to save YouTube Music auth state")
+		c.logger.With("error", err).Warn("Failed to save YouTube Music auth state")
 	}
 
 	c.logger.Info("YouTube Music authentication completed via cookie")
@@ -434,7 +435,7 @@ func (c *Client) SearchArtist(query string) (*Artist, error) {
 		return nil, fmt.Errorf("not authenticated to YouTube Music")
 	}
 
-	c.logger.WithField("query", query).Debug("Searching for artist on YouTube Music")
+	c.logger.With("query", query).Debug("Searching for artist on YouTube Music")
 
 	reqBody := struct {
 		Context contextPayload `json:"context"`
@@ -555,11 +556,11 @@ func (c *Client) SearchArtist(query string) (*Artist, error) {
 					URI:    fmt.Sprintf("https://music.youtube.com/channel/%s", artistID),
 					Genres: []string{},
 				}
-				c.logger.WithFields(logrus.Fields{
-					"query":       query,
-					"artist_id":   artist.ID,
-					"artist_name": artist.Name,
-				}).Debug("Artist found on YouTube Music")
+				c.logger.With(
+					"query", query,
+					"artist_id", artist.ID,
+					"artist_name", artist.Name,
+				).Debug("Artist found on YouTube Music")
 				return artist, nil
 			}
 		}
@@ -573,7 +574,7 @@ func (c *Client) GetArtistTopTracks(artistID string) ([]Track, error) {
 		return nil, fmt.Errorf("not authenticated to YouTube Music")
 	}
 
-	c.logger.WithField("artist_id", artistID).Debug("Getting artist top tracks from YouTube Music")
+	c.logger.With("artist_id", artistID).Debug("Getting artist top tracks from YouTube Music")
 
 	reqBody := struct {
 		Context  contextPayload `json:"context"`
@@ -662,10 +663,10 @@ func (c *Client) GetArtistTopTracks(artistID string) ([]Track, error) {
 		}
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"artist_id":    artistID,
-		"tracks_found": len(tracks),
-	}).Debug("Retrieved artist top tracks from YouTube Music")
+	c.logger.With(
+		"artist_id", artistID,
+		"tracks_found", len(tracks),
+	).Debug("Retrieved artist top tracks from YouTube Music")
 
 	return tracks, nil
 }
@@ -834,7 +835,7 @@ func (c *Client) GetUserPlaylists(_ string) ([]Playlist, error) {
 		}
 	}
 
-	c.logger.WithField("playlist_count", len(playlists)).Debug("Retrieved user playlists from YouTube Music")
+	c.logger.With("playlist_count", len(playlists)).Debug("Retrieved user playlists from YouTube Music")
 	return playlists, nil
 }
 
@@ -892,10 +893,10 @@ func (c *Client) AddTracksToPlaylist(playlistID string, trackIDs []string) error
 		return fmt.Errorf("no tracks provided to add")
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"playlist_id": playlistID,
-		"track_count": len(trackIDs),
-	}).Debug("Adding tracks to playlist on YouTube Music")
+	c.logger.With(
+		"playlist_id", playlistID,
+		"track_count", len(trackIDs),
+	).Debug("Adding tracks to playlist on YouTube Music")
 
 	actions := make([]map[string]any, len(trackIDs))
 	for i, trackID := range trackIDs {
@@ -920,10 +921,10 @@ func (c *Client) AddTracksToPlaylist(playlistID string, trackIDs []string) error
 		return fmt.Errorf("failed to add tracks to playlist %s: %w", playlistID, err)
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"playlist_id": playlistID,
-		"track_count": len(trackIDs),
-	}).Debug("Successfully added tracks to playlist on YouTube Music")
+	c.logger.With(
+		"playlist_id", playlistID,
+		"track_count", len(trackIDs),
+	).Debug("Successfully added tracks to playlist on YouTube Music")
 
 	return nil
 }
@@ -937,10 +938,10 @@ func (c *Client) CheckTracksInPlaylist(playlistID string, trackIDs []string) ([]
 		return nil, fmt.Errorf("not authenticated to YouTube Music")
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"playlist_id": playlistID,
-		"track_count": len(trackIDs),
-	}).Debug("Checking tracks in playlist on YouTube Music")
+	c.logger.With(
+		"playlist_id", playlistID,
+		"track_count", len(trackIDs),
+	).Debug("Checking tracks in playlist on YouTube Music")
 
 	reqBody := struct {
 		Context  contextPayload `json:"context"`
@@ -1006,11 +1007,11 @@ func (c *Client) CreatePlaylist(name, description string, public bool) (*Playlis
 		return nil, fmt.Errorf("not authenticated to YouTube Music")
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"playlist_name": name,
-		"description":   description,
-		"public":        public,
-	}).Debug("Creating playlist on YouTube Music")
+	c.logger.With(
+		"playlist_name", name,
+		"description", description,
+		"public", public,
+	).Debug("Creating playlist on YouTube Music")
 
 	privacyStatus := "PRIVATE"
 	if public {
@@ -1052,10 +1053,10 @@ func (c *Client) CreatePlaylist(name, description string, public bool) (*Playlis
 		IsIncoming: false,
 	}
 
-	c.logger.WithFields(logrus.Fields{
-		"playlist_id":   playlist.ID,
-		"playlist_name": playlist.Name,
-	}).Info("Successfully created playlist on YouTube Music")
+	c.logger.With(
+		"playlist_id", playlist.ID,
+		"playlist_name", playlist.Name,
+	).Info("Successfully created playlist on YouTube Music")
 
 	return playlist, nil
 }
@@ -1097,14 +1098,14 @@ func (c *Client) loadAuthState() {
 	data, err := os.ReadFile(c.tokenFile)
 	if err != nil {
 		if !os.IsNotExist(err) {
-			c.logger.WithError(err).Debug("Failed to read auth state file")
+			c.logger.With("error", err).Debug("Failed to read auth state file")
 		}
 		return
 	}
 
 	var state authState
 	if err := json.Unmarshal(data, &state); err != nil {
-		c.logger.WithError(err).Debug("Failed to parse auth state file")
+		c.logger.With("error", err).Debug("Failed to parse auth state file")
 		return
 	}
 

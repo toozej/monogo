@@ -3,30 +3,31 @@ package youtubemusic
 import (
 	"errors"
 
-	"github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/config"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/types"
 )
 
 type Service struct {
 	client *Client
-	logger *logrus.Logger
+	logger *slog.Logger
 }
 
-func NewService(cfg config.YouTubeMusicConfig, logger *logrus.Logger) *Service {
+func NewService(cfg config.YouTubeMusicConfig, logger *slog.Logger) *Service {
 	service, err := NewServiceWithError(cfg, logger)
 	if err != nil {
-		logger.WithError(err).Error("Failed to create YouTube Music client")
+		logger.With("error", err).Error("Failed to create YouTube Music client")
 	}
 	return service
 }
 
 // NewServiceWithError creates a YouTube Music service and reports initialization failures.
-func NewServiceWithError(cfg config.YouTubeMusicConfig, logger *logrus.Logger) (*Service, error) {
-	logger.WithFields(logrus.Fields{
-		"has_auth_file": cfg.AuthFilePath != "",
-		"has_cookie":    cfg.Cookie != "",
-	}).Debug("Creating YouTube Music service with config")
+func NewServiceWithError(cfg config.YouTubeMusicConfig, logger *slog.Logger) (*Service, error) {
+	logger.With(
+		"has_auth_file", cfg.AuthFilePath != "",
+		"has_cookie", cfg.Cookie != "",
+	).Debug("Creating YouTube Music service with config")
 
 	client, err := NewClient(cfg, logger)
 	if err != nil {
@@ -68,29 +69,29 @@ func (s *Service) SearchArtist(query string) (*types.Artist, error) {
 		return nil, errors.New("youtube music client not available")
 	}
 
-	s.logger.WithFields(logrus.Fields{
-		"component": "youtubemusic_service",
-		"operation": "search_artist",
-		"query":     query,
-	}).Debug("Searching for artist")
+	s.logger.With(
+		"component", "youtubemusic_service",
+		"operation", "search_artist",
+		"query", query,
+	).Debug("Searching for artist")
 
 	artist, err := s.client.SearchArtist(query)
 	if err != nil {
-		s.logger.WithFields(logrus.Fields{
-			"component": "youtubemusic_service",
-			"operation": "search_artist",
-			"query":     query,
-		}).WithError(err).Error("Failed to search for artist")
+		s.logger.With(
+			"component", "youtubemusic_service",
+			"operation", "search_artist",
+			"query", query,
+		).With("error", err).Error("Failed to search for artist")
 		return nil, err
 	}
 
-	s.logger.WithFields(logrus.Fields{
-		"component":      "youtubemusic_service",
-		"operation":      "search_artist",
-		"query":          query,
-		"matched_artist": artist.Name,
-		"artist_id":      artist.ID,
-	}).Info("Artist search completed successfully")
+	s.logger.With(
+		"component", "youtubemusic_service",
+		"operation", "search_artist",
+		"query", query,
+		"matched_artist", artist.Name,
+		"artist_id", artist.ID,
+	).Info("Artist search completed successfully")
 
 	return &types.Artist{
 		ID:     artist.ID,
@@ -105,19 +106,19 @@ func (s *Service) GetArtistTopTracks(artistID string) ([]types.Track, error) {
 		return nil, errors.New("youtube music client not available")
 	}
 
-	s.logger.WithFields(logrus.Fields{
-		"component": "youtubemusic_service",
-		"operation": "get_top_tracks",
-		"artist_id": artistID,
-	}).Debug("Retrieving artist top tracks")
+	s.logger.With(
+		"component", "youtubemusic_service",
+		"operation", "get_top_tracks",
+		"artist_id", artistID,
+	).Debug("Retrieving artist top tracks")
 
 	tracks, err := s.client.GetArtistTopTracks(artistID)
 	if err != nil {
-		s.logger.WithFields(logrus.Fields{
-			"component": "youtubemusic_service",
-			"operation": "get_top_tracks",
-			"artist_id": artistID,
-		}).WithError(err).Error("Failed to retrieve artist top tracks")
+		s.logger.With(
+			"component", "youtubemusic_service",
+			"operation", "get_top_tracks",
+			"artist_id", artistID,
+		).With("error", err).Error("Failed to retrieve artist top tracks")
 		return nil, err
 	}
 
@@ -149,13 +150,13 @@ func (s *Service) GetArtistTopTracks(artistID string) ([]types.Track, error) {
 		trackNames[i] = track.Name
 	}
 
-	s.logger.WithFields(logrus.Fields{
-		"component":   "youtubemusic_service",
-		"operation":   "get_top_tracks",
-		"artist_id":   artistID,
-		"track_count": len(serverTracks),
-		"track_names": trackNames,
-	}).Info("Retrieved artist top tracks successfully")
+	s.logger.With(
+		"component", "youtubemusic_service",
+		"operation", "get_top_tracks",
+		"artist_id", artistID,
+		"track_count", len(serverTracks),
+		"track_names", trackNames,
+	).Info("Retrieved artist top tracks successfully")
 
 	return serverTracks, nil
 }
@@ -165,19 +166,19 @@ func (s *Service) GetUserPlaylists(folderName string) ([]types.Playlist, error) 
 		return nil, errors.New("youtube music client not available")
 	}
 
-	s.logger.WithFields(logrus.Fields{
-		"component":   "youtubemusic_service",
-		"operation":   "get_playlists",
-		"folder_name": folderName,
-	}).Debug("Retrieving user playlists")
+	s.logger.With(
+		"component", "youtubemusic_service",
+		"operation", "get_playlists",
+		"folder_name", folderName,
+	).Debug("Retrieving user playlists")
 
 	playlists, err := s.client.GetUserPlaylists(folderName)
 	if err != nil {
-		s.logger.WithFields(logrus.Fields{
-			"component":   "youtubemusic_service",
-			"operation":   "get_playlists",
-			"folder_name": folderName,
-		}).WithError(err).Error("Failed to retrieve user playlists")
+		s.logger.With(
+			"component", "youtubemusic_service",
+			"operation", "get_playlists",
+			"folder_name", folderName,
+		).With("error", err).Error("Failed to retrieve user playlists")
 		return nil, err
 	}
 
@@ -195,13 +196,13 @@ func (s *Service) GetUserPlaylists(folderName string) ([]types.Playlist, error) 
 		playlistNames[i] = playlist.Name
 	}
 
-	s.logger.WithFields(logrus.Fields{
-		"component":      "youtubemusic_service",
-		"operation":      "get_playlists",
-		"folder_name":    folderName,
-		"playlist_count": len(serverPlaylists),
-		"playlist_names": playlistNames,
-	}).Info("Retrieved user playlists successfully")
+	s.logger.With(
+		"component", "youtubemusic_service",
+		"operation", "get_playlists",
+		"folder_name", folderName,
+		"playlist_count", len(serverPlaylists),
+		"playlist_names", playlistNames,
+	).Info("Retrieved user playlists successfully")
 
 	return serverPlaylists, nil
 }
@@ -211,31 +212,31 @@ func (s *Service) AddTracksToPlaylist(playlistID string, trackIDs []string) erro
 		return errors.New("youtube music client not available")
 	}
 
-	s.logger.WithFields(logrus.Fields{
-		"component":   "youtubemusic_service",
-		"operation":   "add_tracks",
-		"playlist_id": playlistID,
-		"track_count": len(trackIDs),
-		"track_ids":   trackIDs,
-	}).Debug("Adding tracks to playlist")
+	s.logger.With(
+		"component", "youtubemusic_service",
+		"operation", "add_tracks",
+		"playlist_id", playlistID,
+		"track_count", len(trackIDs),
+		"track_ids", trackIDs,
+	).Debug("Adding tracks to playlist")
 
 	err := s.client.AddTracksToPlaylist(playlistID, trackIDs)
 	if err != nil {
-		s.logger.WithFields(logrus.Fields{
-			"component":   "youtubemusic_service",
-			"operation":   "add_tracks",
-			"playlist_id": playlistID,
-			"track_count": len(trackIDs),
-		}).WithError(err).Error("Failed to add tracks to playlist")
+		s.logger.With(
+			"component", "youtubemusic_service",
+			"operation", "add_tracks",
+			"playlist_id", playlistID,
+			"track_count", len(trackIDs),
+		).With("error", err).Error("Failed to add tracks to playlist")
 		return err
 	}
 
-	s.logger.WithFields(logrus.Fields{
-		"component":   "youtubemusic_service",
-		"operation":   "add_tracks",
-		"playlist_id": playlistID,
-		"track_count": len(trackIDs),
-	}).Info("Successfully added tracks to playlist")
+	s.logger.With(
+		"component", "youtubemusic_service",
+		"operation", "add_tracks",
+		"playlist_id", playlistID,
+		"track_count", len(trackIDs),
+	).Info("Successfully added tracks to playlist")
 
 	return nil
 }
@@ -245,21 +246,21 @@ func (s *Service) CheckTracksInPlaylist(playlistID string, trackIDs []string) ([
 		return nil, errors.New("youtube music client not available")
 	}
 
-	s.logger.WithFields(logrus.Fields{
-		"component":   "youtubemusic_service",
-		"operation":   "check_tracks",
-		"playlist_id": playlistID,
-		"track_count": len(trackIDs),
-	}).Debug("Checking for duplicate tracks in playlist")
+	s.logger.With(
+		"component", "youtubemusic_service",
+		"operation", "check_tracks",
+		"playlist_id", playlistID,
+		"track_count", len(trackIDs),
+	).Debug("Checking for duplicate tracks in playlist")
 
 	results, err := s.client.CheckTracksInPlaylist(playlistID, trackIDs)
 	if err != nil {
-		s.logger.WithFields(logrus.Fields{
-			"component":   "youtubemusic_service",
-			"operation":   "check_tracks",
-			"playlist_id": playlistID,
-			"track_count": len(trackIDs),
-		}).WithError(err).Error("Failed to check tracks in playlist")
+		s.logger.With(
+			"component", "youtubemusic_service",
+			"operation", "check_tracks",
+			"playlist_id", playlistID,
+			"track_count", len(trackIDs),
+		).With("error", err).Error("Failed to check tracks in playlist")
 		return nil, err
 	}
 
@@ -270,13 +271,13 @@ func (s *Service) CheckTracksInPlaylist(playlistID string, trackIDs []string) ([
 		}
 	}
 
-	s.logger.WithFields(logrus.Fields{
-		"component":       "youtubemusic_service",
-		"operation":       "check_tracks",
-		"playlist_id":     playlistID,
-		"track_count":     len(trackIDs),
-		"duplicate_count": duplicateCount,
-	}).Info("Completed duplicate track check")
+	s.logger.With(
+		"component", "youtubemusic_service",
+		"operation", "check_tracks",
+		"playlist_id", playlistID,
+		"track_count", len(trackIDs),
+		"duplicate_count", duplicateCount,
+	).Info("Completed duplicate track check")
 
 	return results, nil
 }
@@ -286,30 +287,30 @@ func (s *Service) CreatePlaylist(name, description string, public bool) (*types.
 		return nil, errors.New("youtube music client not available")
 	}
 
-	s.logger.WithFields(logrus.Fields{
-		"component":     "youtubemusic_service",
-		"operation":     "create_playlist",
-		"playlist_name": name,
-		"description":   description,
-		"public":        public,
-	}).Debug("Creating new playlist")
+	s.logger.With(
+		"component", "youtubemusic_service",
+		"operation", "create_playlist",
+		"playlist_name", name,
+		"description", description,
+		"public", public,
+	).Debug("Creating new playlist")
 
 	playlist, err := s.client.CreatePlaylist(name, description, public)
 	if err != nil {
-		s.logger.WithFields(logrus.Fields{
-			"component":     "youtubemusic_service",
-			"operation":     "create_playlist",
-			"playlist_name": name,
-		}).WithError(err).Error("Failed to create playlist")
+		s.logger.With(
+			"component", "youtubemusic_service",
+			"operation", "create_playlist",
+			"playlist_name", name,
+		).With("error", err).Error("Failed to create playlist")
 		return nil, err
 	}
 
-	s.logger.WithFields(logrus.Fields{
-		"component":     "youtubemusic_service",
-		"operation":     "create_playlist",
-		"playlist_id":   playlist.ID,
-		"playlist_name": playlist.Name,
-	}).Info("Successfully created playlist")
+	s.logger.With(
+		"component", "youtubemusic_service",
+		"operation", "create_playlist",
+		"playlist_id", playlist.ID,
+		"playlist_name", playlist.Name,
+	).Info("Successfully created playlist")
 
 	return &types.Playlist{
 		ID:         playlist.ID,

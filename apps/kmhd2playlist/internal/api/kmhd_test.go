@@ -2,14 +2,15 @@ package api
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/toozej/monogo/pkg/logging"
 
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/config"
 )
@@ -26,9 +27,8 @@ func createTestClient() *KMHDAPIClient {
 	client := NewKMHDAPIClient(cfg)
 
 	// Set logger to error level to reduce test noise
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel)
-	client.logger = logger.WithField("component", "kmhd_api_client")
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
+	client.logger = logger.With("component", "kmhd_api_client")
 
 	return client
 }

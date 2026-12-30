@@ -6,7 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/config"
 )
 
@@ -17,7 +18,7 @@ func TestOAuthStateIsRandomAndExpires(t *testing.T) {
 			ClientSecret:  "client-secret",
 			RedirectURL:   "http://127.0.0.1:8080/callback",
 			TokenFilePath: filepath.Join(t.TempDir(), "spotify_token.json"),
-		}, logrus.New())
+		}, slog.Default())
 		if err != nil {
 			t.Fatalf("NewClient() error = %v", err)
 		}

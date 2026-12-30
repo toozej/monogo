@@ -1,10 +1,11 @@
 package search
 
 import (
+	"io"
 	"testing"
 
-	"github.com/sirupsen/logrus"
 	"github.com/toozej/monogo/apps/kmhd2playlist/internal/types"
+	"github.com/toozej/monogo/pkg/logging"
 )
 
 // MockSongMusicService for testing song search functionality
@@ -133,8 +134,7 @@ func (m *MockSongMusicService) CreatePlaylist(name, description string, public b
 
 func TestFuzzySongSearcher_FindBestSongMatch(t *testing.T) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 
@@ -173,8 +173,7 @@ func TestFuzzySongSearcher_FindBestSongMatch(t *testing.T) {
 
 func TestFuzzySongSearcher_FindBestSongMatchWithAlbum(t *testing.T) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 
@@ -241,8 +240,7 @@ func TestFuzzySongSearcher_FindBestSongMatchWithAlbum(t *testing.T) {
 
 func TestFuzzySongSearcher_calculateAlbumConfidence(t *testing.T) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 
@@ -309,8 +307,7 @@ func TestFuzzySongSearcher_calculateAlbumConfidence(t *testing.T) {
 
 func TestFuzzySongSearcher_EnhancedConfidenceCalculation(t *testing.T) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 
@@ -357,8 +354,7 @@ func TestFuzzySongSearcher_EnhancedConfidenceCalculation(t *testing.T) {
 
 func TestFuzzySongSearcher_AlbumMatchingScenarios(t *testing.T) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 
@@ -388,8 +384,7 @@ func TestFuzzySongSearcher_AlbumMatchingScenarios(t *testing.T) {
 
 func TestFuzzySongSearcher_BackwardCompatibility(t *testing.T) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 
@@ -465,8 +460,7 @@ func TestSongMatch_ConfidenceMethods(t *testing.T) {
 }
 func TestFuzzySongSearcher_IntegrationWithAlbumData(t *testing.T) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 
@@ -527,8 +521,7 @@ func TestFuzzySongSearcher_IntegrationWithAlbumData(t *testing.T) {
 
 func TestFuzzySongSearcher_EdgeCasesWithAlbumData(t *testing.T) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 
@@ -574,8 +567,7 @@ func TestFuzzySongSearcher_EdgeCasesWithAlbumData(t *testing.T) {
 
 func TestFuzzySongSearcher_AlbumMatchingAccuracy(t *testing.T) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 
@@ -610,8 +602,7 @@ func TestFuzzySongSearcher_AlbumMatchingAccuracy(t *testing.T) {
 
 func TestFuzzySongSearcher_ConfidenceWeightingValidation(t *testing.T) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 
@@ -653,8 +644,7 @@ func abs(x float64) float64 {
 // Performance test to measure impact of album matching
 func BenchmarkFuzzySongSearcher_WithoutAlbum(b *testing.B) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 
@@ -669,8 +659,7 @@ func BenchmarkFuzzySongSearcher_WithoutAlbum(b *testing.B) {
 
 func BenchmarkFuzzySongSearcher_WithAlbum(b *testing.B) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 
@@ -685,8 +674,7 @@ func BenchmarkFuzzySongSearcher_WithAlbum(b *testing.B) {
 
 func BenchmarkFuzzySongSearcher_AlbumConfidenceCalculation(b *testing.B) {
 	mockSpotify := &MockSongMusicService{}
-	logger := logrus.New()
-	logger.SetLevel(logrus.ErrorLevel) // Reduce noise
+	logger := logging.NewLoggerWithWriter(io.Discard, logging.Config{Level: "error"})
 
 	searcher := NewFuzzySongSearcher(mockSpotify, logger)
 

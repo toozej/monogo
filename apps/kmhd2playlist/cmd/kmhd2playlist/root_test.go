@@ -6,10 +6,12 @@ import (
 	"os"
 	"testing"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"github.com/toozej/monogo/pkg/logging"
 )
 
 func TestMain(m *testing.M) {
@@ -23,8 +25,9 @@ func TestMain(m *testing.M) {
 func TestRootCmdRun(t *testing.T) {
 	// Capture log output
 	var buf bytes.Buffer
-	log.SetOutput(&buf)
-	defer log.SetOutput(os.Stderr)
+	original := slog.Default()
+	defer slog.SetDefault(original)
+	slog.SetDefault(logging.NewLoggerWithWriter(&buf, logging.Config{}))
 
 	// Create a test command
 	cmd := &cobra.Command{}
@@ -43,17 +46,17 @@ func TestRootCmdPreRun(t *testing.T) {
 	tests := []struct {
 		name     string
 		debug    bool
-		expected log.Level
+		expected slog.Level
 	}{
 		{
 			name:     "debug false",
 			debug:    false,
-			expected: log.InfoLevel, // default level
+			expected: slog.LevelInfo, // default level
 		},
 		{
 			name:     "debug true",
 			debug:    true,
-			expected: log.DebugLevel,
+			expected: slog.LevelDebug,
 		},
 	}
 
@@ -74,7 +77,8 @@ func TestRootCmdPreRun(t *testing.T) {
 			rootCmdPreRun(cmd, args)
 
 			// Check log level
-			assert.Equal(t, tt.expected, log.GetLevel())
+			assert.True(t, slog.Default().Enabled(t.Context(), tt.expected))
+			assert.False(t, slog.Default().Enabled(t.Context(), tt.expected-1))
 
 			// Check that conf is loaded (basic check)
 			require.NotNil(t, conf)
