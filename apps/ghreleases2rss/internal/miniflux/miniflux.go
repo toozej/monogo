@@ -14,7 +14,7 @@ import (
 
 	"golang.org/x/time/rate"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 type Feed struct {
@@ -86,7 +86,7 @@ func GetCategoryID(apiEndpoint, apiKey, category string) (int, error) {
 	// Search for the category by title (case insensitive)
 	for _, cat := range categories {
 		if strings.EqualFold(cat.Title, category) {
-			log.Debugf("Found RSS reader category %s which has ID %d\n", category, cat.ID)
+			slog.Debug(fmt.Sprintf("Found RSS reader category %s which has ID %d\n", category, cat.ID))
 			return cat.ID, nil
 		}
 	}
@@ -126,11 +126,11 @@ func SubscribeToFeed(apiEndpoint string, apiKey string, categoryId int, rssFeed 
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
-		log.Debugf("Got response %s with response code %d\n", resp.Status, resp.StatusCode)
+		slog.Debug(fmt.Sprintf("Got response %s with response code %d\n", resp.Status, resp.StatusCode))
 		return fmt.Errorf("failed to subscribe, status code: %d", resp.StatusCode)
 	}
 
-	log.Info("Subscribed to RSS feed: ", rssFeed)
+	slog.Info(fmt.Sprint("Subscribed to RSS feed: ", rssFeed))
 	return nil
 }
 
@@ -158,7 +158,7 @@ func GetCategoryFeeds(apiEndpoint string, apiKey string, categoryId int) ([]int,
 
 	// Check for a valid response status
 	if resp.StatusCode != http.StatusOK {
-		log.Debugf("Received unexpected status code %d when fetching feeds for category %d", resp.StatusCode, categoryId)
+		slog.Debug(fmt.Sprintf("Received unexpected status code %d when fetching feeds for category %d", resp.StatusCode, categoryId))
 		return nil, fmt.Errorf("failed to fetch feeds, status code: %d", resp.StatusCode)
 	}
 
@@ -174,7 +174,7 @@ func GetCategoryFeeds(apiEndpoint string, apiKey string, categoryId int) ([]int,
 		feedIDs = append(feedIDs, feed.ID)
 	}
 
-	log.Infof("Found %d feeds for category ID %d", len(feedIDs), categoryId)
+	slog.Info(fmt.Sprintf("Found %d feeds for category ID %d", len(feedIDs), categoryId))
 	return feedIDs, nil
 }
 
@@ -209,9 +209,9 @@ func DeleteFeed(apiEndpoint string, apiKey string, feedId int) error {
 	// Check the response status
 	if resp.StatusCode >= http.StatusOK && resp.StatusCode < http.StatusMultipleChoices {
 		// HTTP 204 No Content means successful deletion
-		log.Infof("Successfully deleted feed with ID %d", feedId)
+		slog.Info(fmt.Sprintf("Successfully deleted feed with ID %d", feedId))
 		return nil
 	}
-	log.Debugf("Got response %s with response code %d when deleting feed ID %d", resp.Status, resp.StatusCode, feedId)
+	slog.Debug(fmt.Sprintf("Got response %s with response code %d when deleting feed ID %d", resp.Status, resp.StatusCode, feedId))
 	return fmt.Errorf("failed to delete feed, status code: %d", resp.StatusCode)
 }
