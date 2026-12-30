@@ -4,13 +4,13 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 func TestDemo(t *testing.T) {
 	const lineup = "Juniper Lane\nThe Quiet Hours\nJuniper Lane"
 	t.Logf("Sample concert lineup:\n%s", lineup)
-	extractor := NewPatternArtistExtractor(logrus.New())
+	extractor := NewPatternArtistExtractor(slog.Default())
 	// Each line in the lineup contains one artist.
 	extractor.strategies = []ExtractionStrategy{&LineByLineStrategy{}}
 	artists, err := extractor.ExtractArtists(lineup)
