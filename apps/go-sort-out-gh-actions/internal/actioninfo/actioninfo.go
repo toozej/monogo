@@ -12,7 +12,7 @@ import (
 	"sort"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/github"
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/version"
@@ -52,19 +52,19 @@ func WriteActionOutput(key, value string) {
 
 	root, err := os.OpenRoot(dir)
 	if err != nil {
-		log.Warnf("Failed to open root directory for GITHUB_OUTPUT: %v", err)
+		slog.Warn(fmt.Sprintf("Failed to open root directory for GITHUB_OUTPUT: %v", err))
 		return
 	}
 	defer func() { _ = root.Close() }()
 
 	f, err := root.OpenFile(base, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0600)
 	if err != nil {
-		log.Warnf("Failed to open GITHUB_OUTPUT file: %v", err)
+		slog.Warn(fmt.Sprintf("Failed to open GITHUB_OUTPUT file: %v", err))
 		return
 	}
 	defer func() { _ = f.Close() }()
 	if _, err := fmt.Fprintf(f, "%s=%s\n", key, value); err != nil {
-		log.Warnf("Failed to write to GITHUB_OUTPUT file: %v", err)
+		slog.Warn(fmt.Sprintf("Failed to write to GITHUB_OUTPUT file: %v", err))
 	}
 }
 
@@ -116,7 +116,8 @@ func ExpandPath(path, workDir string) string {
 	if strings.HasPrefix(path, "~/") {
 		home, err := os.UserHomeDir()
 		if err != nil {
-			log.Fatalf("Failed to get user home directory: %v", err)
+			slog.Error(fmt.Sprintf("Failed to get user home directory: %v", err))
+			os.Exit(1)
 		}
 		return filepath.Join(home, path[2:])
 	}
@@ -318,7 +319,7 @@ func WriteOutdatedActions(ctx context.Context, ghClient *github.Client, workflow
 			if err != nil {
 				reason := fmt.Sprintf("failed to resolve %s@%s to a commit SHA: %v", upd.ownerRepo, upd.latestTag, err)
 				shaResolveErrs[key] = reason
-				log.Warn(reason)
+				slog.Warn(reason)
 				continue
 			}
 			shaCache[key] = sha
@@ -543,7 +544,7 @@ func PinActions(ctx context.Context, ghClient *github.Client, workflowFiles []*w
 		if err != nil {
 			reason := fmt.Sprintf("failed to resolve %s@%s to a commit SHA: %v", pin.ownerRepo, pin.version, err)
 			shaResolveErrs[key] = reason
-			log.Warn(reason)
+			slog.Warn(reason)
 			continue
 		}
 		shaCache[key] = sha

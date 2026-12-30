@@ -8,8 +8,10 @@ import (
 	"strings"
 	"time"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
+	"github.com/toozej/monogo/pkg/logging"
 
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/actioninfo"
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/checkrunner"
@@ -67,9 +69,7 @@ Exit codes:
 }
 
 func rootCmdPreRun(cmd *cobra.Command, args []string) {
-	if debug {
-		log.SetLevel(log.DebugLevel)
-	}
+	logging.ConfigureCLI(debug)
 }
 
 func Execute() {
@@ -127,7 +127,8 @@ func resolveToken() string {
 		token = githubToken
 	}
 	if token == "" {
-		log.Fatal("GitHub token not provided. Set GH_TOKEN or GITHUB_TOKEN environment variable, or use --token flag")
+		slog.Error("GitHub token not provided. Set GH_TOKEN or GITHUB_TOKEN environment variable, or use --token flag")
+		os.Exit(1)
 	}
 	return token
 }
@@ -135,7 +136,8 @@ func resolveToken() string {
 func resolveOutputFormat() output.Format {
 	f, err := output.ParseFormat(outputFormat)
 	if err != nil {
-		log.Fatal(err.Error())
+		slog.Error(err.Error())
+		os.Exit(1)
 	}
 	return f
 }
@@ -152,7 +154,8 @@ func resolveCSVConfig() *output.CSVConfig {
 		}
 		kv := strings.SplitN(pair, "=", 2)
 		if len(kv) != 2 || strings.TrimSpace(kv[0]) == "" {
-			log.Fatalf("Invalid --csv-additional-data pair %q: expected format key=value", pair)
+			slog.Error(fmt.Sprintf("Invalid --csv-additional-data pair %q: expected format key=value", pair))
+			os.Exit(1)
 		}
 		extraColumns[strings.TrimSpace(kv[0])] = strings.TrimSpace(kv[1])
 	}
@@ -176,7 +179,8 @@ func newRunContextFromFlags(token string, of output.Format) *checkrunner.RunCont
 		}
 		workDir, err := os.Getwd()
 		if err != nil {
-			log.Fatalf("Failed to get working directory: %v", err)
+			slog.Error(fmt.Sprintf("Failed to get working directory: %v", err))
+			os.Exit(1)
 		}
 		rc := &checkrunner.RunContext{
 			Ctx:          context.Background(),
@@ -188,7 +192,8 @@ func newRunContextFromFlags(token string, of output.Format) *checkrunner.RunCont
 		if notify {
 			manager, nerr := notification.NewNotificationManager(conf.Notification)
 			if nerr != nil {
-				log.Fatalf("Failed to initialize notification manager: %v", nerr)
+				slog.Error(fmt.Sprintf("Failed to initialize notification manager: %v", nerr))
+				os.Exit(1)
 			}
 			rc.Notifier = manager
 		}
@@ -209,7 +214,8 @@ func resolveWorkflowFiles(parser *workflow.WorkflowParser, workDir string) ([]*w
 		workflowPath = actioninfo.ExpandPath(workflowPath, workDir)
 		workflowFile, err := parser.ParseWorkflowFile(workflowPath)
 		if err != nil {
-			log.Fatalf("Failed to parse workflow file %s: %v", workflowPath, err)
+			slog.Error(fmt.Sprintf("Failed to parse workflow file %s: %v", workflowPath, err))
+			os.Exit(1)
 		}
 		workflowFiles = append(workflowFiles, workflowFile)
 		allActionRefs = append(allActionRefs, workflowFile.UsesWithVersions...)
@@ -217,11 +223,13 @@ func resolveWorkflowFiles(parser *workflow.WorkflowParser, workDir string) ([]*w
 		workflowsDir = actioninfo.ExpandPath(workflowsDir, workDir)
 		files, err := parser.FindWorkflowFilesInDir(workflowsDir)
 		if err != nil {
-			log.Fatalf("Failed to find workflow files in %s: %v", workflowsDir, err)
+			slog.Error(fmt.Sprintf("Failed to find workflow files in %s: %v", workflowsDir, err))
+			os.Exit(1)
 		}
 		workflows, err := parser.ParseWorkflowFiles(files)
 		if err != nil {
-			log.Fatalf("Failed to parse workflow files: %v", err)
+			slog.Error(fmt.Sprintf("Failed to parse workflow files: %v", err))
+			os.Exit(1)
 		}
 		workflowFiles = workflows
 		for _, wf := range workflows {
@@ -230,7 +238,8 @@ func resolveWorkflowFiles(parser *workflow.WorkflowParser, workDir string) ([]*w
 	default:
 		actionRefs, workflows, err := parser.GetAllUsesFromRepoWithVersions(workDir)
 		if err != nil {
-			log.Fatalf("Failed to find workflow files: %v", err)
+			slog.Error(fmt.Sprintf("Failed to find workflow files: %v", err))
+			os.Exit(1)
 		}
 		workflowFiles = workflows
 		allActionRefs = actionRefs

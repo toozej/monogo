@@ -123,7 +123,7 @@ pkg/                              # Public packages (importable)
 |---|---|
 | Language | Go 1.27.5 (`CGO_ENABLED=0`) |
 | CLI | `github.com/spf13/cobra` |
-| Logs | `github.com/sirupsen/logrus` (aliased as `log`) |
+| Logs | `log/slog` and `github.com/toozej/monogo/pkg/logging` |
 | GitHub API | `github.com/google/go-github/v85` + `golang.org/x/oauth2` |
 | Semver | `github.com/Masterminds/semver/v3` |
 | YAML | `gopkg.in/yaml.v3` |
@@ -217,15 +217,11 @@ return conf, fmt.Errorf("error loading .env file: %v", err)
 
 ### Logs
 
-Use logrus with the `log` alias. Use `log.WithFields()` for structured logs:
+Use `logging.ConfigureCLI(debug)` in the root command. Use structured attributes for events.
 
 ```go
-log "github.com/sirupsen/logrus"
-
-log.WithFields(log.Fields{
-    "repo":  ownerRepo,
-    "error": err,
-}).Error("Failed to check repo")
+slog.Error("Failed to check repo", "repo", ownerRepo, "error", err)
+```
 ```
 
 ### Cobra commands

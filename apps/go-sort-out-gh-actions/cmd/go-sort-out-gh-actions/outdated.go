@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
 
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/actioninfo"
@@ -81,7 +82,7 @@ func runOutdated(update bool, useSemver bool, options ...checkrunner.OutdatedOpt
 	if orgName != "" {
 		hasIssues, err := checkrunner.RunOrgMode(rc, orgName, includeForks, processFunc)
 		if err != nil {
-			log.Errorf("Failed to run org mode: %v", err)
+			slog.Error(fmt.Sprintf("Failed to run org mode: %v", err))
 			exitCode = 1
 			return
 		}
@@ -93,7 +94,7 @@ func runOutdated(update bool, useSemver bool, options ...checkrunner.OutdatedOpt
 	if userName != "" {
 		hasIssues, err := checkrunner.RunUserMode(rc, userName, includeForks, processFunc)
 		if err != nil {
-			log.Errorf("Failed to run user mode: %v", err)
+			slog.Error(fmt.Sprintf("Failed to run user mode: %v", err))
 			exitCode = 1
 			return
 		}
@@ -134,12 +135,12 @@ func processOutdated(rc *checkrunner.RunContext, workflowFiles []*workflow.Workf
 
 	result, err := checkrunner.DetectArchived(rc, workflowFiles, allActionRefs)
 	if err != nil {
-		log.Errorf("Archived-action precheck did not complete: %v", err)
+		slog.Error(fmt.Sprintf("Archived-action precheck did not complete: %v", err))
 		return true
 	}
 	outdatedActions, releases, err := checkrunner.DetectOutdatedFiltered(rc, workflowFiles, result.Archived, result.NonArchivedRepos)
 	if err != nil {
-		log.Errorf("Outdated-action check did not complete: %v", err)
+		slog.Error(fmt.Sprintf("Outdated-action check did not complete: %v", err))
 		return true
 	}
 

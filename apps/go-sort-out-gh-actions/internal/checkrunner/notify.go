@@ -1,9 +1,10 @@
 package checkrunner
 
 import (
+	"fmt"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/actioninfo"
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/issue"
@@ -26,7 +27,7 @@ func SendArchivedNotifications(rc *RunContext, actions []issue.ArchivedActionInf
 		})
 	}
 	if err := rc.Notifier.NotifyArchivedActions(rc.Ctx, notificationActions, repoName); err != nil {
-		log.Errorf("Failed to send notifications: %v", err)
+		slog.Error(fmt.Sprintf("Failed to send notifications: %v", err))
 	}
 }
 
@@ -44,7 +45,7 @@ func CreateArchivedIssues(rc *RunContext, actions []issue.ArchivedActionInfo) {
 	if len(parts) == 2 {
 		owner, repo := parts[0], parts[1]
 		if err := rc.IssueCreator.CreateArchivedActionIssue(rc.Ctx, owner, repo, actions); err != nil {
-			log.Errorf("Failed to create GitHub issue: %v", err)
+			slog.Error(fmt.Sprintf("Failed to create GitHub issue: %v", err))
 		}
 	}
 }

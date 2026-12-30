@@ -7,7 +7,8 @@ import (
 	"os"
 	"sort"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
 
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/actioninfo"
@@ -37,14 +38,14 @@ The scanner works locally and supports --workflow, --workflows-dir, and --repos-
 func runScan(minSeverity string) {
 	minimum, err := parseSeverity(minSeverity)
 	if err != nil {
-		log.Error(err)
+		slog.Error(err.Error())
 		exitCode = 1
 		return
 	}
 
 	workDir, err := os.Getwd()
 	if err != nil {
-		log.Errorf("Failed to get working directory: %v", err)
+		slog.Error(fmt.Sprintf("Failed to get working directory: %v", err))
 		exitCode = 1
 		return
 	}
@@ -54,7 +55,7 @@ func runScan(minSeverity string) {
 		reposDir = actioninfo.ExpandPath(reposDir, workDir)
 		repos, findErr := workflow.NewParser().FindReposWithWorkflows(reposDir)
 		if findErr != nil {
-			log.Errorf("Failed to find repositories with workflows: %v", findErr)
+			slog.Error(fmt.Sprintf("Failed to find repositories with workflows: %v", findErr))
 			exitCode = 1
 			return
 		}
@@ -68,7 +69,7 @@ func runScan(minSeverity string) {
 			fmt.Printf("\n%sScanning: %s\n", actioninfo.Emoji("📁 ", "[SCAN] "), repo)
 			findings, scanErr := scanWorkflowPaths(scanner, workflow.NewParser(), repo, "", "")
 			if scanErr != nil {
-				log.Errorf("Failed to scan workflows in %s: %v", repo, scanErr)
+				slog.Error(fmt.Sprintf("Failed to scan workflows in %s: %v", repo, scanErr))
 				hasIssues = true
 				continue
 			}
@@ -84,7 +85,7 @@ func runScan(minSeverity string) {
 
 	findings, err := scanWorkflowPaths(scanner, workflow.NewParser(), workDir, workflowPath, workflowsDir)
 	if err != nil {
-		log.Errorf("Failed to scan workflows: %v", err)
+		slog.Error(fmt.Sprintf("Failed to scan workflows: %v", err))
 		exitCode = 1
 		return
 	}
@@ -175,7 +176,7 @@ func writeScanFindings(findings []securityscan.Finding) {
 		encoder := json.NewEncoder(os.Stdout)
 		encoder.SetIndent("", "  ")
 		if err := encoder.Encode(findings); err != nil {
-			log.Errorf("Failed to write JSON findings: %v", err)
+			slog.Error(fmt.Sprintf("Failed to write JSON findings: %v", err))
 		}
 	case "csv":
 		writer := csv.NewWriter(os.Stdout)
@@ -185,7 +186,7 @@ func writeScanFindings(findings []securityscan.Finding) {
 		}
 		writer.Flush()
 		if err := writer.Error(); err != nil {
-			log.Errorf("Failed to write CSV findings: %v", err)
+			slog.Error(fmt.Sprintf("Failed to write CSV findings: %v", err))
 		}
 	default:
 		for _, finding := range findings {

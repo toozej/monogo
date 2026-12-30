@@ -2,10 +2,11 @@ package checkrunner
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"time"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/config"
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/github"
@@ -19,7 +20,8 @@ func NewRunContext(token string, conf config.Config, initNotifier, initIssueCrea
 	ctx := context.Background()
 	workDir, err := os.Getwd()
 	if err != nil {
-		log.Fatalf("Failed to get working directory: %v", err)
+		slog.Error(fmt.Sprintf("Failed to get working directory: %v", err))
+		os.Exit(1)
 	}
 
 	parser := workflow.NewParser()
@@ -38,7 +40,8 @@ func NewRunContext(token string, conf config.Config, initNotifier, initIssueCrea
 	if initNotifier {
 		manager, nerr := notification.NewNotificationManager(conf.Notification)
 		if nerr != nil {
-			log.Fatalf("Failed to initialize notification manager: %v", nerr)
+			slog.Error(fmt.Sprintf("Failed to initialize notification manager: %v", nerr))
+			os.Exit(1)
 		}
 		rc.Notifier = manager
 	}

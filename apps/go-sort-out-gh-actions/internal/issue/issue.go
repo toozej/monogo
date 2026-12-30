@@ -8,7 +8,7 @@ import (
 	"github.com/google/go-github/v85/github"
 	"golang.org/x/oauth2"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 type TestIssueFunc func(ctx context.Context, owner, repo string, archivedActions []ArchivedActionInfo) error
@@ -56,7 +56,7 @@ func (ic *IssueCreator) CreateArchivedActionIssue(ctx context.Context, owner, re
 	issue, resp, err := ic.client.Issues.Create(ctx, owner, repo, issueReq)
 	if err != nil {
 		if resp != nil && resp.StatusCode == 422 {
-			log.Warnf("Issue may already exist in %s/%s", owner, repo)
+			slog.Warn(fmt.Sprintf("Issue may already exist in %s/%s", owner, repo))
 			return nil
 		}
 		return fmt.Errorf("failed to create issue: %w", err)
@@ -67,7 +67,7 @@ func (ic *IssueCreator) CreateArchivedActionIssue(ctx context.Context, owner, re
 		return fmt.Errorf("GitHub API returned status %d when creating issue", resp.StatusCode)
 	}
 
-	log.Infof("Successfully created GitHub issue #%d in %s/%s", issue.GetNumber(), owner, repo)
+	slog.Info(fmt.Sprintf("Successfully created GitHub issue #%d in %s/%s", issue.GetNumber(), owner, repo))
 	return nil
 }
 

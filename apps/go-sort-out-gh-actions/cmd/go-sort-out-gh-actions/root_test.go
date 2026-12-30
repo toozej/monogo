@@ -5,7 +5,9 @@ import (
 	"os/exec"
 	"testing"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
+	"github.com/toozej/monogo/pkg/logging"
 
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/output"
 
@@ -92,32 +94,32 @@ func TestRootCmdPreRun(t *testing.T) {
 	// NOTE: This test mutates the global log level and the package-level
 	// 'debug' variable. It must NOT use t.Parallel() to avoid data races
 	// with other tests that read or write the same globals.
-	originalLevel := log.GetLevel()
-	defer log.SetLevel(originalLevel)
+	original := slog.Default()
+	defer slog.SetDefault(original)
 
 	t.Run("debug true sets DebugLevel", func(t *testing.T) {
-		log.SetLevel(log.InfoLevel)
+		logging.ConfigureCLI(false)
 		origDebug := debug
 		debug = true
 		defer func() { debug = origDebug }()
 
 		rootCmdPreRun(nil, nil)
 
-		if log.GetLevel() != log.DebugLevel {
-			t.Errorf("Expected DebugLevel, got %v", log.GetLevel())
+		if !slog.Default().Enabled(t.Context(), slog.LevelDebug) {
+			t.Errorf("Expected debug logging, got debug enabled = %v", slog.Default().Enabled(t.Context(), slog.LevelDebug))
 		}
 	})
 
 	t.Run("debug false leaves level unchanged", func(t *testing.T) {
-		log.SetLevel(log.InfoLevel)
+		logging.ConfigureCLI(false)
 		origDebug := debug
 		debug = false
 		defer func() { debug = origDebug }()
 
 		rootCmdPreRun(nil, nil)
 
-		if log.GetLevel() != log.InfoLevel {
-			t.Errorf("Expected InfoLevel, got %v", log.GetLevel())
+		if slog.Default().Enabled(t.Context(), slog.LevelDebug) {
+			t.Errorf("Expected info logging, got debug enabled = %v", slog.Default().Enabled(t.Context(), slog.LevelDebug))
 		}
 	})
 }
@@ -291,7 +293,7 @@ func TestResolveCSVConfig_InvalidPair(t *testing.T) {
 	cmd.Env = append(os.Environ(), "TEST_RESOLVE_CSV_INVALID=1")
 	err := cmd.Run()
 	if err == nil {
-		t.Error("expected log.Fatalf for invalid CSV pair, but process exited successfully")
+		t.Error("expected a fatal error for invalid CSV pair, but process exited successfully")
 	}
 }
 
@@ -306,6 +308,6 @@ func TestResolveCSVConfig_EmptyKey(t *testing.T) {
 	cmd.Env = append(os.Environ(), "TEST_RESOLVE_CSV_EMPTY_KEY=1")
 	err := cmd.Run()
 	if err == nil {
-		t.Error("expected log.Fatalf for empty key in CSV pair, but process exited successfully")
+		t.Error("expected a fatal error for empty key in CSV pair, but process exited successfully")
 	}
 }
