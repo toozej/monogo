@@ -116,6 +116,14 @@ Because the cask and uploaded archives come from one build, the cask's SHA-256 a
 Do **not** run GoReleaser again in a second job to publish the cask.
 A new build on another runner reintroduces checksum mismatches.
 
+## Application logging
+
+- Configure the logger at startup with `pkg/logging`. For CLI commands, use `logging.ConfigureCLI(debug)`.
+- Use `log/slog` for diagnostics. Use structured fields for values such as `"file", path` and `"error", err`.
+- Keep command results on stdout. Send CLI diagnostics to stderr.
+- Return errors from internal packages. Let the CLI log each fatal error once and set the exit status.
+- Standalone generators such as `cmd/diagrams` and `site/generate.go` may use Go's standard `log` package.
+
 ## Style and Tools
 
 - Format Go code with `go fmt`.

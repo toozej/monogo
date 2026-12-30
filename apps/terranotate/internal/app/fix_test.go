@@ -1,10 +1,14 @@
 package app
 
 import (
+	"bytes"
+	"encoding/json"
+	"log/slog"
 	"strings"
 	"testing"
 
 	"github.com/spf13/afero"
+	"github.com/toozej/monogo/pkg/logging"
 )
 
 func TestFix(t *testing.T) {
@@ -312,6 +316,29 @@ func TestFindTerraformFiles(t *testing.T) {
 	// Should have main.tf and modules/vpc/main.tf, but not .terraform/ignored.tf
 	if len(files) != 2 {
 		t.Errorf("Expected 2 files, got %d: %v", len(files), files)
+	}
+}
+
+func TestRevertFixLogsRestoreWarning(t *testing.T) {
+	fs := afero.NewMemMapFs()
+	if err := afero.WriteFile(fs, "/main.tf.bak", []byte("backup"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	var logs bytes.Buffer
+	original := slog.Default()
+	defer slog.SetDefault(original)
+	slog.SetDefault(logging.NewLoggerWithWriter(&logs, logging.Config{Format: "json"}))
+
+	if err := RevertFix(afero.NewReadOnlyFs(fs), "/"); err == nil {
+		t.Fatal("expected a restore error on a read-only filesystem")
+	}
+	var entry map[string]any
+	if err := json.Unmarshal(logs.Bytes(), &entry); err != nil {
+		t.Fatalf("decode warning: %v", err)
+	}
+	if entry["level"] != "warn" || entry["file"] != "/main.tf" || entry["error"] == nil {
+		t.Errorf("expected a warning with file and error fields, got %v", entry)
 	}
 }
 

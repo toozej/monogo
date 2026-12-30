@@ -6,7 +6,6 @@ import (
 	"context"
 	"fmt"
 	"html/template"
-	"log"
 	"os"
 	"sort"
 	"time"
@@ -42,8 +41,7 @@ type Client struct {
 }
 
 // NewClient returns a Client authenticated with the given token (if non-empty).
-func NewClient(ctx context.Context, token string) *Client {
-	_ = ctx
+func NewClient(ctx context.Context, token string) (*Client, error) {
 	var opts []github.ClientOptionsFunc
 	if token != "" {
 		ts := oauth2.StaticTokenSource(&oauth2.Token{AccessToken: token})
@@ -52,9 +50,9 @@ func NewClient(ctx context.Context, token string) *Client {
 	}
 	c, err := github.NewClient(opts...)
 	if err != nil {
-		log.Fatalf("github.NewClient: %v", err)
+		return nil, fmt.Errorf("create GitHub client: %w", err)
 	}
-	return &Client{gh: c}
+	return &Client{gh: c}, nil
 }
 
 // Fetch collects the data needed to render the README for the given user.

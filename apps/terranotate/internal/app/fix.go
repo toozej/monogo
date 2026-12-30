@@ -3,7 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
-	"log"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
@@ -53,7 +53,7 @@ func Fix(fs afero.Fs, path, schemaFile string) error {
 			totalFilesFixed++
 		}
 		if err != nil {
-			log.Printf("Warning: Failed to fix %s: %v", file, err)
+			slog.Warn("Failed to fix file", "file", file, "error", err)
 			fixErrors = append(fixErrors, fmt.Errorf("%s: %w", file, err))
 			continue
 		}
@@ -232,14 +232,14 @@ func RevertFix(fs afero.Fs, path string) error {
 
 		// Copy backup to original
 		if err := fixer.CopyFile(fs, backupFile, originalFile); err != nil {
-			log.Printf("  ⚠️  Warning: Failed to revert %s: %v", originalFile, err)
+			slog.Warn("Failed to revert file", "file", originalFile, "error", err)
 			revertErrors = append(revertErrors, fmt.Errorf("restore %s: %w", originalFile, err))
 			continue
 		}
 
 		// Remove backup file
 		if err := fs.Remove(backupFile); err != nil {
-			log.Printf("  ⚠️  Warning: Failed to remove backup %s: %v", backupFile, err)
+			slog.Warn("Failed to remove backup file", "file", backupFile, "error", err)
 			revertErrors = append(revertErrors, fmt.Errorf("remove backup %s: %w", backupFile, err))
 			continue
 		}

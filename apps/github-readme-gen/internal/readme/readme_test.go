@@ -185,11 +185,14 @@ func TestFetchReturnsGitHubErrors(t *testing.T) {
 }
 
 func TestNewClient(t *testing.T) {
-	if client := NewClient(context.Background(), ""); client == nil || client.gh == nil {
-		t.Fatal("NewClient returned an uninitialized client")
-	}
-	if client := NewClient(context.Background(), "test-token"); client == nil || client.gh == nil {
-		t.Fatal("NewClient with token returned an uninitialized client")
+	for _, token := range []string{"", "test-token"} {
+		client, err := NewClient(t.Context(), token)
+		if err != nil {
+			t.Fatalf("NewClient: %v", err)
+		}
+		if client == nil || client.gh == nil {
+			t.Fatal("NewClient returned an uninitialized client")
+		}
 	}
 }
 
