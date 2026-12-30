@@ -47,8 +47,8 @@ import (
 	"fmt"
 	"os"
 
-	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
+	"github.com/toozej/monogo/pkg/logging"
 
 	"github.com/toozej/monogo/apps/photos2map/internal/config"
 	"github.com/toozej/monogo/apps/photos2map/internal/extract"
@@ -117,9 +117,7 @@ func rootCmdPreRun(cmd *cobra.Command, args []string) error {
 	}
 
 	// Set debug level based on CLI flag (highest priority) or config
-	if debugFlag || conf.Debug {
-		log.SetLevel(log.DebugLevel)
-	}
+	logging.ConfigureCLI(debugFlag || conf.Debug)
 	return nil
 }
 

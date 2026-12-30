@@ -4,10 +4,11 @@ package output
 import (
 	"fmt"
 
+	"log/slog"
+
 	"github.com/go-echarts/go-echarts/v2/charts"
 	"github.com/go-echarts/go-echarts/v2/opts"
 	"github.com/go-echarts/go-echarts/v2/types"
-	log "github.com/sirupsen/logrus"
 )
 
 // GenerateMap creates an HTML file with a world map and pins based on GPS coordinates extracted from images.
@@ -49,6 +50,6 @@ func GenerateMap(gpsData []opts.GeoData) error {
 	if err := commit(); err != nil {
 		return fmt.Errorf("commit map output: %w", err)
 	}
-	log.Println("HTML map generated successfully.")
+	slog.Info("HTML map generated successfully.")
 	return nil
 }
