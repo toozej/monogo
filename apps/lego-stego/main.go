@@ -1,8 +1,6 @@
 // Package main provides the entry point for the lego-stego application.
 //
-// This application serves as a template for Go projects, demonstrating
-// best practices for CLI applications using cobra, logrus, and environment
-// configuration management.
+// The command package handles CLI flags and environment configuration.
 package main
 
 import cmd "github.com/toozej/monogo/apps/lego-stego/cmd/lego-stego"
