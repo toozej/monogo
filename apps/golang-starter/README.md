@@ -14,7 +14,7 @@ Golang starter template
 ## Features of this starter template
 
 - Common Go layout conventions, with README files that explain where code belongs
-- Cobra for CLI commands and Logrus for logs
+- Cobra for CLI commands and slog for logs
 - GoDotEnv and Env libraries to read config files, already integrated and ready for extension
 - GoReleaser to build Docker images and most standard package types across Linux, macOS, and Windows
 - Automatically generated manpages and shell completions
