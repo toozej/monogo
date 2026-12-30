@@ -37,8 +37,10 @@ import (
 	"os/signal"
 	"syscall"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
+	"github.com/toozej/monogo/pkg/logging"
 
 	"github.com/toozej/monogo/apps/go-find-liquor/internal/config"
 	"github.com/toozej/monogo/apps/go-find-liquor/internal/notification"
@@ -69,7 +71,7 @@ func rootCmdRun(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return fmt.Errorf("load configuration: %w", err)
 	}
-	log.AddHook(notification.NewGotifyErrorHook(conf.Users))
+	slog.SetDefault(notification.NewGotifyErrorHook(conf.Users).Logger(slog.Default()))
 
 	// Log configuration summary for multi-user scenarios
 	logConfigurationSummary(conf)
@@ -84,27 +86,27 @@ func rootCmdRun(cmd *cobra.Command, args []string) error {
 
 	// Run once or continuously
 	if once {
-		log.Info("Running single search for all configured users")
+		slog.Info("Running single search for all configured users")
 		if err := r.RunOnce(ctx); err != nil {
-			log.Errorf("Failed to run single search: %v", err)
+			slog.Error(fmt.Sprintf("Failed to run single search: %v", err))
 			return err
 		}
-		log.Info("Single search completed successfully")
+		slog.Info("Single search completed successfully")
 	} else {
 		userCount := len(conf.Users)
 		if userCount == 1 {
-			log.Infof("Starting continuous search for user '%s' with interval %.0f hours",
-				conf.Users[0].Name, conf.Interval.Hours())
+			slog.Info(fmt.Sprintf("Starting continuous search for user '%s' with interval %.0f hours",
+				conf.Users[0].Name, conf.Interval.Hours()))
 		} else {
-			log.Infof("Starting continuous search for %d users with interval %.0f hours",
-				userCount, conf.Interval.Hours())
+			slog.Info(fmt.Sprintf("Starting continuous search for %d users with interval %.0f hours",
+				userCount, conf.Interval.Hours()))
 		}
 
 		if err := r.Start(ctx); err != nil {
-			log.Errorf("Failed to run continuous search: %v", err)
+			slog.Error(fmt.Sprintf("Failed to run continuous search: %v", err))
 			return err
 		}
-		log.Info("Continuous search completed")
+		slog.Info("Continuous search completed")
 	}
 
 	return nil
@@ -115,10 +117,10 @@ func logConfigurationSummary(conf config.Config) {
 
 	if userCount == 1 {
 		user := conf.Users[0]
-		log.Infof("Configuration loaded: Single user '%s'", user.Name)
-		log.Infof("  - Items: %d", len(user.Items))
-		log.Infof("  - Location: %s (within %d miles)", user.Zipcode, user.Distance)
-		log.Infof("  - Notifications: %d configured", len(user.Notifications))
+		slog.Info(fmt.Sprintf("Configuration loaded: Single user '%s'", user.Name))
+		slog.Info(fmt.Sprintf("  - Items: %d", len(user.Items)))
+		slog.Info(fmt.Sprintf("  - Location: %s (within %d miles)", user.Zipcode, user.Distance))
+		slog.Info(fmt.Sprintf("  - Notifications: %d configured", len(user.Notifications)))
 
 		// Log condensing status for notifications
 		for i, notif := range user.Notifications {
@@ -126,27 +128,27 @@ func logConfigurationSummary(conf config.Config) {
 			if notif.Condense {
 				condenseStatus = "condensed"
 			}
-			log.Infof("  - Notification %d (%s): %s messages", i+1, notif.Type, condenseStatus)
+			slog.Info(fmt.Sprintf("  - Notification %d (%s): %s messages", i+1, notif.Type, condenseStatus))
 		}
 	} else {
-		log.Infof("Configuration loaded: Multi-user setup with %d users", userCount)
+		slog.Info(fmt.Sprintf("Configuration loaded: Multi-user setup with %d users", userCount))
 		for i, user := range conf.Users {
-			log.Infof("  User %d: '%s' - %d items, %s (%d miles), %d notifications",
-				i+1, user.Name, len(user.Items), user.Zipcode, user.Distance, len(user.Notifications))
+			slog.Info(fmt.Sprintf("  User %d: '%s' - %d items, %s (%d miles), %d notifications",
+				i+1, user.Name, len(user.Items), user.Zipcode, user.Distance, len(user.Notifications)))
 		}
 	}
 
-	log.Infof("Global settings: interval=%.0fh, verbose=%t", conf.Interval.Hours(), conf.Verbose)
+	slog.Info(fmt.Sprintf("Global settings: interval=%.0fh, verbose=%t", conf.Interval.Hours(), conf.Verbose))
 	if conf.FlareSolverrURL != "" {
-		log.Warn("flaresolverr_url is deprecated. Configure browser_url to use a remote Chromium browser.")
+		slog.Warn("flaresolverr_url is deprecated. Configure browser_url to use a remote Chromium browser.")
 	}
 	if conf.BrowserURL == "" {
-		log.Info("Using local Chromium")
+		slog.Info("Using local Chromium")
 	} else {
-		log.Info("Using remote Chromium")
+		slog.Info("Using remote Chromium")
 	}
 	if conf.UserAgent != "" {
-		log.Infof("Using custom user agent: %s", conf.UserAgent)
+		slog.Info(fmt.Sprintf("Using custom user agent: %s", conf.UserAgent))
 	}
 }
 
@@ -154,18 +156,19 @@ func rootCmdPreRun(cmd *cobra.Command, args []string) {
 	// Set custom config file if specified
 	if configFile != "" {
 		config.SetConfigFile(configFile)
-		log.Infof("Using config file: %s", configFile)
+		slog.Info(fmt.Sprintf("Using config file: %s", configFile))
 	}
 
 	// Set log level based on debug flag or config verbose setting
+	logging.ConfigureCLI(false)
 	if debug {
-		log.SetLevel(log.DebugLevel)
-		log.Debug("Debug logging enabled via command line flag")
+		logging.ConfigureCLI(true)
+		slog.Debug("Debug logging enabled via command line flag")
 	} else {
 		// Load config to check verbose setting
 		if conf, err := config.GetConfig(); err == nil && conf.Verbose {
-			log.SetLevel(log.DebugLevel)
-			log.Debug("Debug logging enabled via configuration")
+			logging.ConfigureCLI(true)
+			slog.Debug("Debug logging enabled via configuration")
 		}
 	}
 }

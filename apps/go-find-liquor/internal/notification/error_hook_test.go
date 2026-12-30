@@ -2,13 +2,13 @@ package notification
 
 import (
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 
-	log "github.com/sirupsen/logrus"
-
 	"github.com/toozej/monogo/apps/go-find-liquor/internal/config"
+	"github.com/toozej/monogo/pkg/logging"
 )
 
 func TestGotifyErrorHookSendsErrorEntries(t *testing.T) {
@@ -30,8 +30,7 @@ func TestGotifyErrorHookSendsErrorEntries(t *testing.T) {
 	hook := NewGotifyErrorHook([]config.UserConfig{{Notifications: []config.NotificationConfig{{
 		Type: "gotify", Endpoint: server.URL, Credential: map[string]string{"token": "token"},
 	}}}})
-	logger := log.New()
-	logger.AddHook(hook)
+	logger := hook.Logger(logging.NewLoggerWithWriter(io.Discard, logging.Config{}))
 	logger.Error("search failed")
 	if payload.Title != "GFL - Error" || payload.Message != "search failed" {
 		t.Errorf("payload = %+v", payload)

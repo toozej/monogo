@@ -9,10 +9,11 @@ import (
 	"strings"
 	"time"
 
+	"log/slog"
+
 	"github.com/PuerkitoBio/goquery"
 	"github.com/chromedp/chromedp"
 	"github.com/chromedp/chromedp/remote"
-	log "github.com/sirupsen/logrus"
 )
 
 const (
@@ -112,7 +113,7 @@ func (s *Searcher) SearchItem(ctx context.Context, item, zipcode string, distanc
 		return results, err
 	}
 	// Retry once with a fresh browser session if the site is temporarily unavailable.
-	log.Warnf("OLCC search failed: %v. Retry in 10 seconds.", err)
+	slog.Warn(fmt.Sprintf("OLCC search failed: %v. Retry in 10 seconds.", err))
 	select {
 	case <-ctx.Done():
 		return nil, ctx.Err()
