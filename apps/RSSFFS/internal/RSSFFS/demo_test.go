@@ -28,7 +28,7 @@ func TestDemo(t *testing.T) {
 	lookup, dial := lookupIPAddr, networkDialer
 	defer func() { lookupIPAddr, networkDialer = lookup, dial }()
 	lookupIPAddr = func(context.Context, string) ([]net.IPAddr, error) {
-		return []net.IPAddr{{IP: net.ParseIP("192.0.2.1")}}, nil
+		return []net.IPAddr{{IP: net.ParseIP("8.8.8.8")}}, nil
 	}
 	networkDialer = func(ctx context.Context, network, _ string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, network, site.Listener.Addr().String())

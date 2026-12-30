@@ -138,16 +138,43 @@ func TestExtractDomainFromURL(t *testing.T) {
 	}
 }
 
-func TestPrivateIPDetectionHandlesMappedIPv4(t *testing.T) {
-	for _, raw := range []string{"0.0.0.0", "10.0.0.1", "169.254.169.254", "127.0.0.1", "192.168.1.1", "224.0.0.1", "::", "::1", "fe80::1", "fc00::1"} {
+func TestDiscoveryBlocksUnsafeDestinations(t *testing.T) {
+	lookup, dial := lookupIPAddr, networkDialer
+	t.Cleanup(func() { lookupIPAddr, networkDialer = lookup, dial })
+	networkDialer = func(context.Context, string, string) (net.Conn, error) {
+		t.Fatal("blocked destination reached the network dialer")
+		return nil, nil
+	}
+	client := newSafeHTTPClient(time.Second)
+	defer client.CloseIdleConnections()
+	for _, raw := range []string{"127.0.0.1", "::ffff:10.0.0.1", "169.254.169.254", "100.100.100.200", "198.18.0.1", "fc00::1"} {
 		t.Run(raw, func(t *testing.T) {
-			if !isPrivateIP(net.ParseIP(raw)) {
-				t.Fatalf("expected %s to be private/internal", raw)
+			lookupIPAddr = func(context.Context, string) ([]net.IPAddr, error) {
+				return []net.IPAddr{{IP: net.ParseIP("8.8.8.8")}, {IP: net.ParseIP(raw)}}, nil
+			}
+			if _, err := newDiscoveryRequest(t.Context(), "https://feed.test/feed"); err == nil {
+				t.Fatal("constructed a request for an unsafe address")
+			}
+			redirect := &http.Request{URL: mustParseURL(t, "https://feed.test/feed")}
+			if err := client.CheckRedirect(redirect, nil); err == nil {
+				t.Fatal("accepted an unsafe redirect")
+			}
+			if checkRSSFeed(t.Context(), client, "https://feed.test/feed") {
+				t.Fatal("accepted an unsafe feed")
+			}
+			if _, err := getAllDomainsFromPage(t.Context(), "https://feed.test/"); err == nil {
+				t.Fatal("accepted an unsafe page")
+			}
+			if _, err := safeDialContext(t.Context(), "tcp", "feed.test:443"); err == nil {
+				t.Fatal("accepted an unsafe dial target")
 			}
 		})
 	}
-	if isPrivateIP(net.ParseIP("8.8.8.8")) {
-		t.Fatal("expected public address to be allowed")
+}
+
+func TestDiscoveryRejectsURLCredentials(t *testing.T) {
+	if _, err := newDiscoveryRequest(t.Context(), "https://user@8.8.8.8/feed"); err == nil {
+		t.Fatal("accepted a URL with credentials")
 	}
 }
 
@@ -160,9 +187,9 @@ func TestSafeDialRevalidatesDNS(t *testing.T) {
 	})
 
 	lookupIPAddr = func(context.Context, string) ([]net.IPAddr, error) {
-		return []net.IPAddr{{IP: net.ParseIP("203.0.113.10")}}, nil
+		return []net.IPAddr{{IP: net.ParseIP("8.8.8.8")}}, nil
 	}
-	if err := validateURL("https://public.test/feed"); err != nil {
+	if _, err := newDiscoveryRequest(t.Context(), "https://public.test/feed"); err != nil {
 		t.Fatalf("initial validation failed: %v", err)
 	}
 
@@ -195,7 +222,7 @@ func TestSafeDialTriesAllValidatedAddresses(t *testing.T) {
 	originalLookup := lookupIPAddr
 	originalDial := networkDialer
 	lookupIPAddr = func(context.Context, string) ([]net.IPAddr, error) {
-		return []net.IPAddr{{IP: net.ParseIP("203.0.113.10")}, {IP: net.ParseIP("203.0.113.11")}}, nil
+		return []net.IPAddr{{IP: net.ParseIP("8.8.8.8")}, {IP: net.ParseIP("8.8.4.4")}}, nil
 	}
 	var attempts []string
 	peer, accepted := net.Pipe()
@@ -207,7 +234,7 @@ func TestSafeDialTriesAllValidatedAddresses(t *testing.T) {
 	})
 	networkDialer = func(_ context.Context, _, address string) (net.Conn, error) {
 		attempts = append(attempts, address)
-		if strings.HasPrefix(address, "203.0.113.10:") {
+		if strings.HasPrefix(address, "8.8.8.8:") {
 			return nil, errors.New("unreachable")
 		}
 		return accepted, nil
@@ -218,12 +245,12 @@ func TestSafeDialTriesAllValidatedAddresses(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = conn.Close()
-	if len(attempts) != 2 || !strings.HasPrefix(attempts[1], "203.0.113.11:") {
+	if len(attempts) != 2 || !strings.HasPrefix(attempts[1], "8.8.4.4:") {
 		t.Fatalf("dial attempts = %v, want both validated addresses", attempts)
 	}
 }
 
-func TestValidateURLContextHonorsCancellation(t *testing.T) {
+func TestDiscoveryRequestHonorsCancellation(t *testing.T) {
 	originalLookup := lookupIPAddr
 	lookupIPAddr = func(ctx context.Context, _ string) ([]net.IPAddr, error) {
 		<-ctx.Done()
@@ -233,8 +260,8 @@ func TestValidateURLContextHonorsCancellation(t *testing.T) {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if err := validateURLContext(ctx, "https://public.test"); !errors.Is(err, context.Canceled) {
-		t.Fatalf("validateURLContext() error = %v, want context cancellation", err)
+	if _, err := newDiscoveryRequest(ctx, "https://public.test"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("newDiscoveryRequest() error = %v, want context cancellation", err)
 	}
 }
 
