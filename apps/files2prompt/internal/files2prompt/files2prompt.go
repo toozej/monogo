@@ -11,11 +11,12 @@ import (
 	"path/filepath"
 	"strings"
 
+	"log/slog"
+
 	"github.com/bmatcuk/doublestar/v4"
 	"github.com/go-git/go-billy/v5"
 	"github.com/go-git/go-billy/v5/osfs"
 	gitignore "github.com/go-git/go-git/v5/plumbing/format/gitignore"
-	log "github.com/sirupsen/logrus"
 	"github.com/toozej/monogo/apps/files2prompt/internal/config"
 )
 
@@ -484,7 +485,7 @@ func processFileWithReader(filePath string, config config.Config, writer io.Writ
 // It walks through each path, reads applicable files, and writes output
 // either to stdout or a file depending on config.
 func Run(config config.Config) error {
-	log.Debugf("files2prompt pkg Run config config struct contains: %v\n", config)
+	slog.Debug(fmt.Sprintf("files2prompt pkg Run config config struct contains: %v\n", config))
 	if config.Markdown && config.ClaudeXML {
 		return errors.New("markdown and Claude XML output are mutually exclusive")
 	}
