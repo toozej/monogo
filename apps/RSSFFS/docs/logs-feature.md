@@ -60,7 +60,7 @@ Server-Sent Events (SSE) endpoint for real-time log streaming.
 ## Implementation Details
 
 ### Log Capture System
-- Uses a custom logrus hook (`WebUIHook`) to capture log entries
+- Uses a custom slog handler (`webHandler`) to capture log entries
 - Maintains a circular buffer of recent log entries (default: 100 entries)
 - Mutex locks protect concurrent access
 - Automatically captures all log levels (DEBUG, INFO, WARN, ERROR, FATAL, PANIC)

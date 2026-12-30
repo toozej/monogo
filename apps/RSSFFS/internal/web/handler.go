@@ -12,7 +12,8 @@ import (
 	"time"
 	"unicode/utf8"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/toozej/monogo/apps/RSSFFS/internal/RSSFFS"
 )
 
@@ -103,14 +104,14 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 	// Validate CSRF token using double submit cookie method
 	csrfCookie, err := r.Cookie("csrf_token")
 	if err != nil {
-		log.Warnf("CSRF cookie not found: %v", err)
+		slog.Warn(fmt.Sprintf("CSRF cookie not found: %v", err))
 		s.sendErrorResponse(w, "Invalid security token", "Please refresh the page and try again", http.StatusForbidden)
 		return
 	}
 
 	csrfHeader := r.Header.Get("X-CSRF-Token")
 	if csrfHeader == "" || csrfHeader != csrfCookie.Value {
-		log.Warnf("Invalid CSRF token from IP: %s", getClientIP(r))
+		slog.Warn("Invalid CSRF token", "client_ip", getClientIP(r))
 		s.sendErrorResponse(w, "Invalid security token", "Please refresh the page and try again", http.StatusForbidden)
 		return
 	}
@@ -140,7 +141,7 @@ func (s *Server) handleSubmit(w http.ResponseWriter, r *http.Request) {
 	// Send JSON response
 	w.WriteHeader(s.getStatusCode(response))
 	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Errorf("Error encoding JSON response: %v", err)
+		slog.Error(fmt.Sprintf("Error encoding JSON response: %v", err))
 	}
 }
 
@@ -286,7 +287,7 @@ func (s *Server) processSubmission(req SubmitRequest) SubmitResponse {
 
 func (s *Server) processSubmissionContext(ctx context.Context, req SubmitRequest) SubmitResponse {
 	if s.debug {
-		log.Debugf("Processing submission: URL=%s, Category=%s, SingleURLMode=%t", req.URL, req.Category, req.SingleURLMode)
+		slog.Debug(fmt.Sprintf("Processing submission: URL=%s, Category=%s, SingleURLMode=%t", req.URL, req.Category, req.SingleURLMode))
 	}
 
 	// Check if we're in a test environment (test endpoints)
@@ -297,7 +298,7 @@ func (s *Server) processSubmissionContext(ctx context.Context, req SubmitRequest
 	// Call the RSSFFS core function
 	count, err := RSSFFS.RunContext(ctx, req.URL, req.Category, s.debug, false, req.SingleURLMode || s.config.SingleURLMode, s.config)
 	if err != nil {
-		log.Errorf("Error processing RSSFFS request: %v", err)
+		slog.Error(fmt.Sprintf("Error processing RSSFFS request: %v", err))
 		return SubmitResponse{
 			Success: false,
 			Error:   "Processing Error",
@@ -387,7 +388,7 @@ func (s *Server) sendErrorResponse(w http.ResponseWriter, error, message string,
 
 	w.WriteHeader(statusCode)
 	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Errorf("Error encoding error response: %v", err)
+		slog.Error(fmt.Sprintf("Error encoding error response: %v", err))
 	}
 }
 
@@ -408,7 +409,7 @@ func (s *Server) sendValidationErrorResponse(w http.ResponseWriter, validationEr
 
 	w.WriteHeader(http.StatusBadRequest)
 	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Errorf("Error encoding validation error response: %v", err)
+		slog.Error(fmt.Sprintf("Error encoding validation error response: %v", err))
 	}
 }
 
@@ -440,7 +441,7 @@ func (s *Server) handleCategories(w http.ResponseWriter, r *http.Request) {
 	// Fetch categories from RSS reader API
 	categories, err := s.fetchCategoriesFromAPI(r.Context())
 	if err != nil {
-		log.Warnf("Could not fetch categories from RSS reader: %v", err)
+		slog.Warn(fmt.Sprintf("Could not fetch categories from RSS reader: %v", err))
 		// Instead of returning an error, provide a fallback with common categories
 		s.sendFallbackCategoriesResponse(w)
 		return
@@ -454,7 +455,7 @@ func (s *Server) handleCategories(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Errorf("Error encoding categories response: %v", err)
+		slog.Error(fmt.Sprintf("Error encoding categories response: %v", err))
 	}
 }
 
@@ -519,7 +520,7 @@ func (s *Server) sendTestCategoriesResponse(w http.ResponseWriter) {
 
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Errorf("Error encoding test categories response: %v", err)
+		slog.Error(fmt.Sprintf("Error encoding test categories response: %v", err))
 	}
 }
 
@@ -548,7 +549,7 @@ func (s *Server) sendFallbackCategoriesResponse(w http.ResponseWriter) {
 
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Errorf("Error encoding fallback categories response: %v", err)
+		slog.Error(fmt.Sprintf("Error encoding fallback categories response: %v", err))
 	}
 }
 
@@ -561,7 +562,7 @@ func (s *Server) sendCategoriesErrorResponse(w http.ResponseWriter, error, messa
 
 	w.WriteHeader(http.StatusInternalServerError)
 	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Errorf("Error encoding categories error response: %v", err)
+		slog.Error(fmt.Sprintf("Error encoding categories error response: %v", err))
 	}
 }
 

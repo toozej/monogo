@@ -26,8 +26,10 @@ import (
 	"net/url"
 	"os"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
+	"github.com/toozej/monogo/pkg/logging"
 
 	"github.com/toozej/monogo/apps/RSSFFS/internal/RSSFFS"
 	"github.com/toozej/monogo/apps/RSSFFS/internal/config"
@@ -117,9 +119,10 @@ Examples:
 
 		count, err := RSSFFS.RunContext(context.Background(), pageURL.String(), category, debug, clearCategoryFeeds, effectiveSingleURLMode, conf)
 		if err != nil {
-			log.Fatalf("An error occurred during execution: %v", err)
+			slog.Error(fmt.Sprintf("An error occurred during execution: %v", err))
+			os.Exit(1)
 		}
-		log.Infof("Successfully subscribed to %d new RSS feed(s).", count)
+		slog.Info(fmt.Sprintf("Successfully subscribed to %d new RSS feed(s).", count))
 	},
 }
 
@@ -128,7 +131,7 @@ Examples:
 // This function is called before both the root command and any subcommands
 // execute. It configures the logging level based on the debug flag setting.
 //
-// When debug mode is enabled via the --debug flag, logrus is configured
+// When debug mode is enabled via the --debug flag, slog is configured
 // to output debug-level messages, providing detailed information about
 // the RSS feed discovery and subscription process.
 //
@@ -136,9 +139,7 @@ Examples:
 //   - cmd: The cobra command being executed
 //   - args: Command-line arguments (unused in this function)
 func rootCmdPreRun(cmd *cobra.Command, args []string) {
-	if debug {
-		log.SetLevel(log.DebugLevel)
-	}
+	logging.ConfigureCLI(debug)
 }
 
 // Execute starts the command-line interface execution.

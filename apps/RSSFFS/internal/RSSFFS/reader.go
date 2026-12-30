@@ -11,7 +11,7 @@ import (
 
 	"golang.org/x/time/rate"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 type Feed struct {
@@ -43,7 +43,7 @@ func getCategoryId(ctx context.Context, apiEndpoint, apiKey, category string) (i
 	}
 	defer func() {
 		if err := resp.Body.Close(); err != nil {
-			log.Errorf("Error closing response body: %v", err)
+			slog.Error(fmt.Sprintf("Error closing response body: %v", err))
 		}
 	}()
 
@@ -61,7 +61,7 @@ func getCategoryId(ctx context.Context, apiEndpoint, apiKey, category string) (i
 	// Search for the category by title (case insensitive)
 	for _, cat := range categories {
 		if strings.EqualFold(cat.Title, category) {
-			log.Debugf("Found RSS reader category %s which has ID %d\n", category, cat.ID)
+			slog.Debug(fmt.Sprintf("Found RSS reader category %s which has ID %d\n", category, cat.ID))
 			return cat.ID, nil
 		}
 	}
@@ -94,16 +94,16 @@ func subscribeToFeed(ctx context.Context, apiEndpoint string, apiKey string, cat
 	}
 	defer func() {
 		if err := resp.Body.Close(); err != nil {
-			log.Errorf("Error closing response body: %v", err)
+			slog.Error(fmt.Sprintf("Error closing response body: %v", err))
 		}
 	}()
 
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		log.Debugf("Got response %s with response code %d\n", resp.Status, resp.StatusCode)
+		slog.Debug(fmt.Sprintf("Got response %s with response code %d\n", resp.Status, resp.StatusCode))
 		return fmt.Errorf("failed to subscribe, status code: %d", resp.StatusCode)
 	}
 
-	log.Info("Subscribed to RSS feed: ", rssFeed)
+	slog.Info(fmt.Sprint("Subscribed to RSS feed: ", rssFeed))
 	return nil
 }
 
@@ -123,11 +123,11 @@ func getCategoryFeeds(ctx context.Context, apiEndpoint string, apiKey string, ca
 	}
 	defer func() {
 		if err := resp.Body.Close(); err != nil {
-			log.Errorf("Error closing response body: %v", err)
+			slog.Error(fmt.Sprintf("Error closing response body: %v", err))
 		}
 	}()
 	if resp.StatusCode != http.StatusOK {
-		log.Debugf("Received unexpected status code %d when fetching feeds for category %d", resp.StatusCode, categoryId)
+		slog.Debug(fmt.Sprintf("Received unexpected status code %d when fetching feeds for category %d", resp.StatusCode, categoryId))
 		return nil, fmt.Errorf("failed to fetch feeds, status code: %d", resp.StatusCode)
 	}
 
@@ -143,7 +143,7 @@ func getCategoryFeeds(ctx context.Context, apiEndpoint string, apiKey string, ca
 		feedIDs = append(feedIDs, feed.ID)
 	}
 
-	log.Infof("Found %d feeds for category ID %d", len(feedIDs), categoryId)
+	slog.Info(fmt.Sprintf("Found %d feeds for category ID %d", len(feedIDs), categoryId))
 	return feedIDs, nil
 }
 
@@ -171,15 +171,15 @@ func deleteFeed(ctx context.Context, apiEndpoint string, apiKey string, feedId i
 	}
 	defer func() {
 		if err := resp.Body.Close(); err != nil {
-			log.Errorf("Error closing response body: %v", err)
+			slog.Error(fmt.Sprintf("Error closing response body: %v", err))
 		}
 	}()
 	if resp.StatusCode == http.StatusNoContent {
 		// HTTP 204 No Content means successful deletion
-		log.Infof("Successfully deleted feed with ID %d", feedId)
+		slog.Info(fmt.Sprintf("Successfully deleted feed with ID %d", feedId))
 		return nil
 	} else {
-		log.Debugf("Got response %s with response code %d when deleting feed ID %d", resp.Status, resp.StatusCode, feedId)
+		slog.Debug(fmt.Sprintf("Got response %s with response code %d when deleting feed ID %d", resp.Status, resp.StatusCode, feedId))
 		return fmt.Errorf("failed to delete feed, status code: %d", resp.StatusCode)
 	}
 }

@@ -13,7 +13,8 @@ import (
 	"sync"
 	"time"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/toozej/monogo/apps/RSSFFS/internal/config"
 	"golang.org/x/net/html"
 	"golang.org/x/net/html/charset"
@@ -205,7 +206,7 @@ func getAllDomainsFromPage(ctx context.Context, pageURL string) (map[string]bool
 	}
 	defer func() {
 		if err := resp.Body.Close(); err != nil {
-			log.Errorf("Error closing response body: %v", err)
+			slog.Error(fmt.Sprintf("Error closing response body: %v", err))
 		}
 	}()
 
@@ -316,12 +317,12 @@ func findPreferredRSSFeed(ctx context.Context, origin string, originalURL string
 	client := newSafeHTTPClient(time.Second * timeoutSeconds)
 	defer client.CloseIdleConnections()
 
-	log.Debugf("Checking RSS patterns for origin: %s", origin)
+	slog.Debug(fmt.Sprintf("Checking RSS patterns for origin: %s", origin))
 	for _, pattern := range commonPatterns {
 		feedURL := strings.TrimSuffix(origin, "/") + pattern
-		log.Debugf("Checking RSS feed URL: %s", feedURL)
+		slog.Debug(fmt.Sprintf("Checking RSS feed URL: %s", feedURL))
 		if checkRSSFeed(ctx, client, feedURL) {
-			log.Debugf("Valid RSS feed found at: %s", feedURL)
+			slog.Debug(fmt.Sprintf("Valid RSS feed found at: %s", feedURL))
 			return feedURL
 		}
 	}
@@ -333,15 +334,15 @@ func findPreferredRSSFeed(ctx context.Context, origin string, originalURL string
 		if path != "" && !strings.Contains(path, "/") {
 			// Assuming it's a username, no further slashes
 			specialURL := "https://medium.com/feed/" + path
-			log.Debugf("Checking special Medium RSS feed URL: %s", specialURL)
+			slog.Debug(fmt.Sprintf("Checking special Medium RSS feed URL: %s", specialURL))
 			if checkRSSFeed(ctx, client, specialURL) {
-				log.Debugf("Valid RSS feed found at special Medium URL: %s", specialURL)
+				slog.Debug(fmt.Sprintf("Valid RSS feed found at special Medium URL: %s", specialURL))
 				return specialURL
 			}
 		}
 	}
 
-	log.Debugf("No RSS feeds found for origin: %s", origin)
+	slog.Debug(fmt.Sprintf("No RSS feeds found for origin: %s", origin))
 	return ""
 }
 
@@ -349,7 +350,7 @@ func findPreferredRSSFeed(ctx context.Context, origin string, originalURL string
 func checkRSSFeed(ctx context.Context, client *http.Client, feedURL string) bool {
 	// Validate the URL before making the request
 	if err := validateURLContext(ctx, feedURL); err != nil {
-		log.Debugf("Skipping invalid RSS feed URL %s: %v", feedURL, err)
+		slog.Debug(fmt.Sprintf("Skipping invalid RSS feed URL %s: %v", feedURL, err))
 		return false
 	}
 
@@ -363,7 +364,7 @@ func checkRSSFeed(ctx context.Context, client *http.Client, feedURL string) bool
 	}
 	defer func() {
 		if err := resp.Body.Close(); err != nil {
-			log.Errorf("Error closing response body: %v", err)
+			slog.Error(fmt.Sprintf("Error closing response body: %v", err))
 		}
 	}()
 
@@ -441,9 +442,9 @@ func RunContext(ctx context.Context, pageURL string, category string, debug bool
 		if err != nil {
 			return 0, fmt.Errorf("error getting feeds in categoryId %d: %w", categoryId, err)
 		}
-		log.Info("Deleting feeds from categoryId: ", categoryId)
+		slog.Info(fmt.Sprint("Deleting feeds from categoryId: ", categoryId))
 		for _, feedId := range feedIds {
-			log.Debug("Deleting feedId ", feedId)
+			slog.Debug(fmt.Sprint("Deleting feedId ", feedId))
 			err := deleteFeed(ctx, conf.RSSReaderEndpoint, conf.RSSReaderAPIKey, feedId)
 			if err != nil {
 				return 0, fmt.Errorf("delete feedId %d: %w", feedId, err)
@@ -476,28 +477,28 @@ func discoverFeeds(ctx context.Context, pageURL string, singleURLMode bool) ([]s
 func discoverSingleURLMode(ctx context.Context, pageURL string) ([]string, error) {
 	parsed, err := normalizeHTTPURL(pageURL)
 	if err != nil {
-		log.Errorf("Single URL mode: Failed to extract domain from URL '%s': %v", pageURL, err)
-		log.Errorf("Single URL mode: Please ensure the URL is properly formatted (e.g., https://example.com)")
+		slog.Error(fmt.Sprintf("Single URL mode: Failed to extract domain from URL '%s': %v", pageURL, err))
+		slog.Error("Single URL mode: Please ensure the URL is properly formatted (e.g., https://example.com)")
 		return nil, err
 	}
 	domain := parsed.Hostname()
 
-	log.Infof("Using single URL mode for domain: %s", domain)
-	log.Debugf("Single URL mode: checking common RSS patterns on %s", domain)
+	slog.Info(fmt.Sprintf("Using single URL mode for domain: %s", domain))
+	slog.Debug(fmt.Sprintf("Single URL mode: checking common RSS patterns on %s", domain))
 
 	normalizedURL := parsed.String()
 	origin := parsed.Scheme + "://" + parsed.Host
 	feed := findPreferredRSSFeed(ctx, origin, normalizedURL)
 	if feed != "" {
-		log.Infof("Single URL mode: Found RSS feed on %s: %s", domain, feed)
+		slog.Info(fmt.Sprintf("Single URL mode: Found RSS feed on %s: %s", domain, feed))
 		return []string{feed}, nil
 	} else {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
-		log.Infof("Single URL mode: No RSS feeds found on domain %s", domain)
-		log.Infof("Single URL mode: Checked common RSS patterns: %v", commonPatterns)
-		log.Infof("Single URL mode: The website may not have RSS feeds, or they may be located at non-standard paths")
+		slog.Info(fmt.Sprintf("Single URL mode: No RSS feeds found on domain %s", domain))
+		slog.Info(fmt.Sprintf("Single URL mode: Checked common RSS patterns: %v", commonPatterns))
+		slog.Info("Single URL mode: The website may not have RSS feeds, or they may be located at non-standard paths")
 	}
 	return nil, nil
 }
@@ -522,18 +523,18 @@ func normalizeHTTPURL(rawURL string) (*url.URL, error) {
 }
 
 func discoverTraversalMode(ctx context.Context, pageURL string) ([]string, error) {
-	log.Info("Using traversal mode, checking all domains found on page")
+	slog.Info("Using traversal mode, checking all domains found on page")
 
 	// Get all unique domains from the page
-	log.Infof("Traversal mode: Getting all unique domains from the URL: %s", pageURL)
+	slog.Info(fmt.Sprintf("Traversal mode: Getting all unique domains from the URL: %s", pageURL))
 	domains, err := getAllDomainsFromPage(ctx, pageURL)
 	if err != nil {
 		return nil, fmt.Errorf("traversal mode: error fetching page %s: %w", pageURL, err)
 	}
 
-	log.Infof("Traversal mode: Found %d unique domains to check for RSS feeds", len(domains))
+	slog.Info(fmt.Sprintf("Traversal mode: Found %d unique domains to check for RSS feeds", len(domains)))
 	if len(domains) == 0 {
-		log.Warnf("Traversal mode: No domains found on page %s", pageURL)
+		slog.Warn(fmt.Sprintf("Traversal mode: No domains found on page %s", pageURL))
 		return nil, nil
 	}
 
@@ -544,11 +545,11 @@ func discoverTraversalMode(ctx context.Context, pageURL string) ([]string, error
 	}
 
 	if len(validFeeds) == 0 {
-		log.Infof("Traversal mode: No RSS feeds found across %d domains", len(domains))
+		slog.Info(fmt.Sprintf("Traversal mode: No RSS feeds found across %d domains", len(domains)))
 		return nil, nil
 	}
 
-	log.Infof("Traversal mode: Found %d RSS feeds across %d domains", len(validFeeds), len(domains))
+	slog.Info(fmt.Sprintf("Traversal mode: Found %d RSS feeds across %d domains", len(validFeeds), len(domains)))
 
 	return validFeeds, nil
 }
