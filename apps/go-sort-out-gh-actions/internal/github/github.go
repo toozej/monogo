@@ -13,8 +13,9 @@ import (
 	"sync"
 	"time"
 
+	"log/slog"
+
 	"github.com/Masterminds/semver/v3"
-	log "github.com/sirupsen/logrus"
 	"golang.org/x/oauth2"
 	"gopkg.in/yaml.v3"
 
@@ -63,18 +64,18 @@ func NewClientWithHTTP(baseURL string, httpClient *http.Client, opts ...ClientOp
 		var err error
 		client.cacheStore, err = cache.NewCacheStore("go-sort-out-gh-actions")
 		if err != nil {
-			log.WithFields(log.Fields{
-				"error": err,
-			}).Warn("Failed to initialize disk cache, falling back to in-memory only")
+			slog.With(
+				"error", err,
+			).Warn("Failed to initialize disk cache, falling back to in-memory only")
 			client.cacheEnabled = false
 		}
 	}
 
 	if client.cacheEnabled && client.cacheStore != nil && client.refreshCache {
 		if err := client.cacheStore.ClearAll(); err != nil {
-			log.WithFields(log.Fields{
-				"error": err,
-			}).Warn("Failed to clear disk cache")
+			slog.With(
+				"error", err,
+			).Warn("Failed to clear disk cache")
 		}
 	}
 
@@ -113,18 +114,18 @@ func NewClient(token string, opts ...ClientOption) *Client {
 		var err error
 		client.cacheStore, err = cache.NewCacheStore("go-sort-out-gh-actions")
 		if err != nil {
-			log.WithFields(log.Fields{
-				"error": err,
-			}).Warn("Failed to initialize disk cache, falling back to in-memory only")
+			slog.With(
+				"error", err,
+			).Warn("Failed to initialize disk cache, falling back to in-memory only")
 			client.cacheEnabled = false
 		}
 	}
 
 	if client.cacheEnabled && client.cacheStore != nil && client.refreshCache {
 		if err := client.cacheStore.ClearAll(); err != nil {
-			log.WithFields(log.Fields{
-				"error": err,
-			}).Warn("Failed to clear disk cache")
+			slog.With(
+				"error", err,
+			).Warn("Failed to clear disk cache")
 		}
 	}
 
@@ -176,8 +177,8 @@ func (c *Client) logRateLimits(resp *http.Response) {
 		}
 	}
 
-	log.Debugf("Rate limit info: resource=%s limit=%s remaining=%s used=%s reset=%s",
-		resource, limit, remaining, used, resetTime)
+	slog.Debug(fmt.Sprintf("Rate limit info: resource=%s limit=%s remaining=%s used=%s reset=%s",
+		resource, limit, remaining, used, resetTime))
 }
 
 func (c *Client) handleRateLimit(resp *http.Response) error {
@@ -411,11 +412,11 @@ func (c *Client) GetLatestRelease(ctx context.Context, ownerRepo string) (*Relea
 			release.TagName = fallbackTag
 			release.HTMLURL = fmt.Sprintf("https://github.com/%s/%s/releases/tag/%s", owner, repo, fallbackTag)
 		} else {
-			log.WithFields(log.Fields{
-				"repo":          ownerRepo,
-				"release_tag":   release.TagName,
-				"fallbackError": fallbackErr,
-			}).Debug("latest release tag is not semver and semver fallback failed")
+			slog.With(
+				"repo", ownerRepo,
+				"release_tag", release.TagName,
+				"fallbackError", fallbackErr,
+			).Debug("latest release tag is not semver and semver fallback failed")
 		}
 	}
 
@@ -1010,11 +1011,11 @@ func (c *Client) GetRateLimits(ctx context.Context) (*RateLimitInfo, error) {
 func (c *Client) LogRateLimits(ctx context.Context) {
 	info, err := c.GetRateLimits(ctx)
 	if err != nil {
-		log.Debugf("Failed to get rate limit info: %v", err)
+		slog.Debug(fmt.Sprintf("Failed to get rate limit info: %v", err))
 		return
 	}
-	log.Debugf("GitHub API rate limit: limit=%d remaining=%d used=%d reset=%s resource=%s",
-		info.Limit, info.Remaining, info.Used, info.Reset.Format(time.RFC3339), info.Resource)
+	slog.Debug(fmt.Sprintf("GitHub API rate limit: limit=%d remaining=%d used=%d reset=%s resource=%s",
+		info.Limit, info.Remaining, info.Used, info.Reset.Format(time.RFC3339), info.Resource))
 }
 
 // FlushCache persists all in-memory caches to disk.
@@ -1124,10 +1125,10 @@ func parseNextLink(linkHeader, allowedHost string) string {
 				if parsed, err := url.Parse(nextURL); err == nil && parsed.Host == allowedHost {
 					return nextURL
 				}
-				log.WithFields(log.Fields{
-					"next_url":     nextURL,
-					"allowed_host": allowedHost,
-				}).Warn("Skipping pagination link with unexpected host")
+				slog.With(
+					"next_url", nextURL,
+					"allowed_host", allowedHost,
+				).Warn("Skipping pagination link with unexpected host")
 				return ""
 			}
 		}
@@ -1285,10 +1286,10 @@ func (c *Client) GetRemoteWorkflowContents(ctx context.Context, ownerRepo, ref s
 
 			content, err := c.GetFileContent(ctx, ownerRepo, entry.Path, ref)
 			if err != nil {
-				log.WithFields(log.Fields{
-					"path":  entry.Path,
-					"error": err,
-				}).Warn("Failed to fetch workflow file content")
+				slog.With(
+					"path", entry.Path,
+					"error", err,
+				).Warn("Failed to fetch workflow file content")
 				return
 			}
 

@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
 
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/actioninfo"
@@ -51,7 +52,7 @@ func runPin(writeFlag bool) {
 	if orgName != "" {
 		hasIssues, err := checkrunner.RunOrgMode(rc, orgName, includeForks, processFunc)
 		if err != nil {
-			log.Errorf("Failed to run org mode: %v", err)
+			slog.Error(fmt.Sprintf("Failed to run org mode: %v", err))
 			exitCode = 1
 			return
 		}
@@ -63,7 +64,7 @@ func runPin(writeFlag bool) {
 	if userName != "" {
 		hasIssues, err := checkrunner.RunUserMode(rc, userName, includeForks, processFunc)
 		if err != nil {
-			log.Errorf("Failed to run user mode: %v", err)
+			slog.Error(fmt.Sprintf("Failed to run user mode: %v", err))
 			exitCode = 1
 			return
 		}
@@ -104,7 +105,7 @@ func processPin(rc *checkrunner.RunContext, workflowFiles []*workflow.WorkflowFi
 
 	result, err := checkrunner.DetectArchived(rc, workflowFiles, allActionRefs)
 	if err != nil {
-		log.Errorf("Archived-action precheck did not complete: %v", err)
+		slog.Error(fmt.Sprintf("Archived-action precheck did not complete: %v", err))
 		return true
 	}
 	pinnableActions := actioninfo.DetectPinnableActions(workflowFiles, result.Archived)

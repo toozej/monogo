@@ -4,7 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
 
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/actioninfo"
@@ -49,7 +50,7 @@ func runArchived(staleDays int) {
 	if orgName != "" {
 		hasIssues, err := checkrunner.RunOrgMode(rc, orgName, includeForks, processFunc)
 		if err != nil {
-			log.Errorf("Failed to run org mode: %v", err)
+			slog.Error(fmt.Sprintf("Failed to run org mode: %v", err))
 			exitCode = 1
 			return
 		}
@@ -61,7 +62,7 @@ func runArchived(staleDays int) {
 	if userName != "" {
 		hasIssues, err := checkrunner.RunUserMode(rc, userName, includeForks, processFunc)
 		if err != nil {
-			log.Errorf("Failed to run user mode: %v", err)
+			slog.Error(fmt.Sprintf("Failed to run user mode: %v", err))
 			exitCode = 1
 			return
 		}
@@ -102,7 +103,7 @@ func processArchived(rc *checkrunner.RunContext, workflowFiles []*workflow.Workf
 
 	result, err := checkrunner.DetectArchived(rc, workflowFiles, allActionRefs)
 	if err != nil {
-		log.Errorf("Archived-action scan did not complete: %v", err)
+		slog.Error(fmt.Sprintf("Archived-action scan did not complete: %v", err))
 		return true
 	}
 	staleActions := checkrunner.DetectStale(rc, workflowFiles, allActionRefs, result.Archived, staleDays)

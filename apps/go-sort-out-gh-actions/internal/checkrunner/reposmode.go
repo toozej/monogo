@@ -2,10 +2,11 @@ package checkrunner
 
 import (
 	"fmt"
+	"os"
 	"strings"
 	"sync"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/actioninfo"
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/github"
@@ -16,7 +17,8 @@ const maxRemoteConcurrency = 5
 func RunReposMode(rc *RunContext, reposDir string, processFunc ProcessFunc) bool {
 	repos, err := rc.Parser.FindReposWithWorkflows(reposDir)
 	if err != nil {
-		log.Fatalf("Failed to find repos with workflows: %v", err)
+		slog.Error(fmt.Sprintf("Failed to find repos with workflows: %v", err))
+		os.Exit(1)
 	}
 
 	if len(repos) == 0 {
@@ -35,7 +37,7 @@ func RunReposMode(rc *RunContext, reposDir string, processFunc ProcessFunc) bool
 
 		actionRefs, workflows, err := rc.Parser.GetAllUsesFromRepoWithVersions(repoPath)
 		if err != nil {
-			log.Errorf("Failed to find workflow files in %s: %v", repoPath, err)
+			slog.Error(fmt.Sprintf("Failed to find workflow files in %s: %v", repoPath, err))
 			hasAnyIssues = true
 			continue
 		}
@@ -59,7 +61,7 @@ func RunRemoteRepoMode(rc *RunContext, ownerRepo, ref string, processFunc Proces
 
 	actionRefs, workflows, err := rc.Parser.GetRemoteUsesFromRepo(rc.Ctx, rc.GHClient, ownerRepo, ref)
 	if err != nil {
-		log.Errorf("Failed to get remote workflow contents from %s: %v", ownerRepo, err)
+		slog.Error(fmt.Sprintf("Failed to get remote workflow contents from %s: %v", ownerRepo, err))
 		return true
 	}
 
@@ -126,10 +128,10 @@ func runRemoteRepos(rc *RunContext, repos []github.RepoEntry, processFunc Proces
 
 			actionRefs, workflows, err := rc.Parser.GetRemoteUsesFromRepo(rc.Ctx, rc.GHClient, repo.FullName, "")
 			if err != nil {
-				log.WithFields(log.Fields{
-					"repo":  repo.FullName,
-					"error": err,
-				}).Warn("Failed to fetch remote workflow contents")
+				slog.With(
+					"repo", repo.FullName,
+					"error", err,
+				).Warn("Failed to fetch remote workflow contents")
 				mu.Lock()
 				hasAnyIssues = true
 				mu.Unlock()

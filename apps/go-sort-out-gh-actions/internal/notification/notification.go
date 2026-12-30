@@ -8,12 +8,13 @@ import (
 	"net/http"
 	"strings"
 
+	"log/slog"
+
 	"github.com/nikoksr/notify/service/discord"
 	"github.com/nikoksr/notify/service/pushbullet"
 	"github.com/nikoksr/notify/service/pushover"
 	"github.com/nikoksr/notify/service/slack"
 	"github.com/nikoksr/notify/service/telegram"
-	log "github.com/sirupsen/logrus"
 
 	"github.com/toozej/monogo/apps/go-sort-out-gh-actions/internal/config"
 )
@@ -72,7 +73,7 @@ func (n *NikoksrNotifier) AddDiscord(token string, channelID string) {
 	service := discord.New()
 	defer func() {
 		if r := recover(); r != nil {
-			log.Errorf("Recovered from panic in discord authentication: %v", r)
+			slog.Error(fmt.Sprintf("Recovered from panic in discord authentication: %v", r))
 		}
 	}()
 	_ = service.AuthenticateWithBotToken(token)
@@ -204,12 +205,12 @@ func (m *NotificationManager) notifySingleAction(ctx context.Context, action Arc
 		action.Workflow,
 	)
 
-	log.Info(message)
+	slog.Info(message)
 
 	var lastErr error
 	for _, notifier := range m.notifiers {
 		if err := notifier.Notify(ctx, subject, message); err != nil {
-			log.Errorf("Failed to send notification: %v", err)
+			slog.Error(fmt.Sprintf("Failed to send notification: %v", err))
 			lastErr = err
 		}
 	}
@@ -239,12 +240,12 @@ func (m *NotificationManager) sendCondensedNotification(ctx context.Context, act
 	message.WriteString("\nThese actions should be replaced with actively maintained alternatives.")
 
 	messageStr := message.String()
-	log.Info(messageStr)
+	slog.Info(messageStr)
 
 	var lastErr error
 	for _, notifier := range m.notifiers {
 		if err := notifier.Notify(ctx, subject, messageStr); err != nil {
-			log.Errorf("Failed to send notification: %v", err)
+			slog.Error(fmt.Sprintf("Failed to send notification: %v", err))
 			lastErr = err
 		}
 	}
