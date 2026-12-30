@@ -13,10 +13,12 @@ import (
 	"syscall"
 	"time"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	httpSwagger "github.com/swaggo/http-swagger/v2"
 	_ "github.com/toozej/monogo/apps/RSSFFS/docs"
 	"github.com/toozej/monogo/apps/RSSFFS/internal/config"
+	"github.com/toozej/monogo/pkg/logging"
 	"github.com/toozej/monogo/pkg/version"
 )
 
@@ -45,8 +47,8 @@ func NewServer(conf config.Config, debug bool) *Server {
 	// Create log hook for capturing logs for web UI
 	logHook := NewWebUIHook(100) // Buffer last 100 log entries
 
-	// Add the hook to logrus
-	log.AddHook(logHook)
+	logging.ConfigureCLI(debug)
+	slog.SetDefault(slog.New(&webHandler{Handler: slog.Default().Handler(), buffer: logHook.buffer}))
 
 	return &Server{
 		config:      conf,
@@ -93,14 +95,14 @@ func (s *Server) withMiddleware(next http.HandlerFunc) http.HandlerFunc {
 		// Log request
 		start := time.Now()
 		if s.debug {
-			log.Debugf("Request: %s %s from %s", r.Method, r.URL.Path, r.RemoteAddr)
+			slog.Debug("Request", "method", r.Method, "path", r.URL.Path, "remote", r.RemoteAddr)
 		}
 
 		// Rate limiting (only for POST requests to prevent abuse)
 		if r.Method == "POST" {
 			clientIP := getClientIP(r)
 			if !s.rateLimiter.IsAllowed(clientIP) {
-				log.Warnf("Rate limit exceeded for IP: %s", clientIP)
+				slog.Warn("Rate limit exceeded", "client_ip", clientIP)
 				http.Error(w, "Rate limit exceeded. Please try again later.", http.StatusTooManyRequests)
 				return
 			}
@@ -111,7 +113,7 @@ func (s *Server) withMiddleware(next http.HandlerFunc) http.HandlerFunc {
 
 		// Log response time
 		if s.debug {
-			log.Debugf("Response: %s %s completed in %v", r.Method, r.URL.Path, time.Since(start))
+			slog.Debug("Response", "method", r.Method, "path", r.URL.Path, "duration", time.Since(start))
 		}
 	}
 }
@@ -185,7 +187,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	// Generate CSRF token and set it as a cookie
 	csrfToken, err := GenerateCSRFToken()
 	if err != nil {
-		log.Errorf("Error generating CSRF token: %v", err)
+		slog.Error(fmt.Sprintf("Error generating CSRF token: %v", err))
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -206,7 +208,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	// Get version info
 	versionInfo, err := version.Get()
 	if err != nil {
-		log.Warnf("Could not get version info: %v", err)
+		slog.Warn(fmt.Sprintf("Could not get version info: %v", err))
 		// Fallback to a default version info struct
 		versionInfo = version.Info{
 			Version: "local",
@@ -221,7 +223,7 @@ func (s *Server) handleIndex(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if err := RenderTemplate(w, "index.html", data); err != nil {
-		log.Errorf("Error rendering template: %v", err)
+		slog.Error(fmt.Sprintf("Error rendering template: %v", err))
 		http.Error(w, "Internal server error", http.StatusInternalServerError)
 		return
 	}
@@ -278,12 +280,13 @@ func (s *Server) Start(host string, port int) error {
 		IdleTimeout:  60 * time.Second,
 	}
 
-	log.Infof("Starting web server on http://%s", addr)
+	slog.Info(fmt.Sprintf("Starting web server on http://%s", addr))
 
 	// Start server in a goroutine
 	go func() {
 		if err := s.server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("Server failed to start: %v", err)
+			slog.Error(fmt.Sprintf("Server failed to start: %v", err))
+			os.Exit(1)
 		}
 	}()
 
@@ -313,7 +316,7 @@ func (s *Server) waitForShutdown() error {
 
 	// Block until signal is received
 	<-quit
-	log.Info("Shutting down server...")
+	slog.Info("Shutting down server...")
 
 	// Create a deadline for shutdown
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
@@ -321,10 +324,10 @@ func (s *Server) waitForShutdown() error {
 
 	// Attempt graceful shutdown
 	if err := s.server.Shutdown(ctx); err != nil {
-		log.Errorf("Server forced to shutdown: %v", err)
+		slog.Error(fmt.Sprintf("Server forced to shutdown: %v", err))
 		return err
 	}
 
-	log.Info("Server exited")
+	slog.Info("Server exited")
 	return nil
 }

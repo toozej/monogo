@@ -12,7 +12,8 @@ import (
 	"strconv"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
 
 	"github.com/toozej/monogo/apps/RSSFFS/internal/config"
@@ -74,13 +75,13 @@ func (s *ServeCommand) runServer(cmd *cobra.Command, args []string) error {
 	// Create and start the web server
 	server := web.NewServer(conf, debug)
 
-	log.Infof("Starting RSSFFS web server...")
-	log.Infof("Server will be available at: http://%s:%d", s.Host, s.Port)
-	log.Infof("Press Ctrl+C to stop the server")
+	slog.Info("Starting RSSFFS web server...")
+	slog.Info(fmt.Sprintf("Server will be available at: http://%s:%d", s.Host, s.Port))
+	slog.Info("Press Ctrl+C to stop the server")
 
 	if debug {
-		log.Debugf("Debug mode enabled")
-		log.Debugf("RSS Reader Endpoint: %s", conf.RSSReaderEndpoint)
+		slog.Debug("Debug mode enabled")
+		slog.Debug(fmt.Sprintf("RSS Reader Endpoint: %s", conf.RSSReaderEndpoint))
 	}
 
 	// Start the server (this blocks until shutdown)

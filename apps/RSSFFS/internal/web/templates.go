@@ -1,10 +1,11 @@
 package web
 
 import (
+	"fmt"
 	"html/template"
 	"net/http"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 // TemplateData represents the data structure passed to HTML templates
@@ -45,7 +46,7 @@ func RenderTemplate(w http.ResponseWriter, name string, data TemplateData) error
 	// Load templates if not already loaded
 	tmpl, err := LoadTemplates()
 	if err != nil {
-		log.Errorf("Error loading templates: %v", err)
+		slog.Error(fmt.Sprintf("Error loading templates: %v", err))
 		return err
 	}
 
@@ -54,7 +55,7 @@ func RenderTemplate(w http.ResponseWriter, name string, data TemplateData) error
 
 	// Execute template
 	if err := tmpl.Execute(w, data); err != nil {
-		log.Errorf("Error executing template %s: %v", name, err)
+		slog.Error(fmt.Sprintf("Error executing template %s: %v", name, err))
 		return err
 	}
 

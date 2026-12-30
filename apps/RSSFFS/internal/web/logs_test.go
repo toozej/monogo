@@ -3,13 +3,16 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/toozej/monogo/apps/RSSFFS/internal/config"
+	"github.com/toozej/monogo/pkg/logging"
 )
 
 func TestLogBuffer(t *testing.T) {
@@ -79,21 +82,8 @@ func TestWebUIHook(t *testing.T) {
 	hook := NewWebUIHook(10)
 
 	// Create a test log entry
-	entry := &log.Entry{
-		Time:    time.Now(),
-		Level:   log.InfoLevel,
-		Message: "Test log message",
-		Data: log.Fields{
-			"key1": "value1",
-			"key2": 42,
-		},
-	}
-
-	// Fire the hook
-	err := hook.Fire(entry)
-	if err != nil {
-		t.Errorf("Hook.Fire() returned error: %v", err)
-	}
+	logger := slog.New(&webHandler{Handler: logging.NewLoggerWithWriter(io.Discard, logging.Config{}).Handler(), buffer: hook.buffer})
+	logger.With("key1", "value1").Info("Test log message", "key2", 42)
 
 	// Check that the entry was added to the buffer
 	logs := hook.GetBuffer().GetRecent(10)
@@ -174,15 +164,7 @@ func TestHandleLogsWithEntries(t *testing.T) {
 	server := NewServer(conf, false)
 
 	// Add some test log entries
-	testEntry := &log.Entry{
-		Time:    time.Now(),
-		Level:   log.InfoLevel,
-		Message: "Test log for API",
-		Data:    log.Fields{},
-	}
-	if err := server.logHook.Fire(testEntry); err != nil {
-		t.Errorf("Failed to fire log hook: %v", err)
-	}
+	slog.Info("Test log for API")
 
 	req := httptest.NewRequest("GET", "/logs", nil)
 	w := httptest.NewRecorder()

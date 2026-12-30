@@ -1,13 +1,16 @@
 package web
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"slices"
+	"strings"
 	"sync"
 	"time"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 // LogEntry represents a single log entry for the web UI
@@ -77,7 +80,7 @@ func (lb *LogBuffer) GetRecent(limit int) []LogEntry {
 	return result
 }
 
-// WebUIHook is a logrus hook that captures logs for the web UI
+// WebUIHook is a log handler that captures logs for the web UI
 type WebUIHook struct {
 	buffer *LogBuffer
 }
@@ -89,35 +92,46 @@ func NewWebUIHook(bufferSize int) *WebUIHook {
 	}
 }
 
-// Levels returns the log levels this hook should fire for
-func (hook *WebUIHook) Levels() []log.Level {
-	return []log.Level{
-		log.PanicLevel,
-		log.FatalLevel,
-		log.ErrorLevel,
-		log.WarnLevel,
-		log.InfoLevel,
-		log.DebugLevel,
-	}
+// webHandler records enabled messages for the web UI.
+type webHandler struct {
+	slog.Handler
+	buffer *LogBuffer
+	attrs  []slog.Attr
+	group  string
 }
 
-// Fire is called when a log entry is made
-func (hook *WebUIHook) Fire(entry *log.Entry) error {
-	// Convert logrus fields to map[string]interface{}
-	fields := make(map[string]interface{})
-	for k, v := range entry.Data {
-		fields[k] = v
+func (h *webHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
+	child := *h
+	child.Handler = h.Handler.WithAttrs(attrs)
+	child.attrs = slices.Clone(h.attrs)
+	for _, a := range attrs {
+		a.Key = h.group + a.Key
+		child.attrs = append(child.attrs, a)
 	}
+	return &child
+}
 
-	logEntry := LogEntry{
-		Timestamp: entry.Time,
-		Level:     entry.Level.String(),
-		Message:   entry.Message,
-		Fields:    fields,
+func (h *webHandler) WithGroup(name string) slog.Handler {
+	if name == "" {
+		return h
 	}
+	child := *h
+	child.Handler = h.Handler.WithGroup(name)
+	child.group += name + "."
+	return &child
+}
 
-	hook.buffer.Add(logEntry)
-	return nil
+func (h *webHandler) Handle(ctx context.Context, record slog.Record) error {
+	fields := make(map[string]any)
+	for _, a := range h.attrs {
+		fields[a.Key] = a.Value.Resolve().Any()
+	}
+	record.Attrs(func(a slog.Attr) bool {
+		fields[h.group+a.Key] = a.Value.Resolve().Any()
+		return true
+	})
+	h.buffer.Add(LogEntry{Timestamp: record.Time, Level: strings.ToLower(record.Level.String()), Message: record.Message, Fields: fields})
+	return h.Handler.Handle(ctx, record)
 }
 
 // GetBuffer returns the log buffer for external access
@@ -161,7 +175,7 @@ func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 		}
 		w.WriteHeader(http.StatusServiceUnavailable)
 		if err := json.NewEncoder(w).Encode(response); err != nil {
-			log.Errorf("Error encoding logs error response: %v", err)
+			slog.Error(fmt.Sprintf("Error encoding logs error response: %v", err))
 		}
 		return
 	}
@@ -186,7 +200,7 @@ func (s *Server) handleLogs(w http.ResponseWriter, r *http.Request) {
 
 	w.WriteHeader(http.StatusOK)
 	if err := json.NewEncoder(w).Encode(response); err != nil {
-		log.Errorf("Error encoding logs response: %v", err)
+		slog.Error(fmt.Sprintf("Error encoding logs response: %v", err))
 	}
 }
 
