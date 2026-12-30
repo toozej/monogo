@@ -22,7 +22,7 @@ import (
 	"github.com/openai/openai-go/v3/option"
 	"github.com/openai/openai-go/v3/packages/param"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 // MaxInputChars mirrors the OpenAI TTS API's per-request input length cap.
@@ -86,7 +86,7 @@ func Synthesize(ctx context.Context, text, outputPath string, opts Options) erro
 	start := time.Now()
 	var wavFormat []byte
 	for i, chunkText := range chunks {
-		log.WithField("chunk", fmt.Sprintf("%d/%d", i+1, len(chunks))).Debugf("synthesizing %d chars", len([]rune(chunkText)))
+		slog.With("chunk", fmt.Sprintf("%d/%d", i+1, len(chunks))).Debug(fmt.Sprintf("synthesizing %d chars", len([]rune(chunkText))))
 
 		chunkCtx, cancel := context.WithTimeout(ctx, opts.Timeout)
 		resp, err := synthesizeChunk(chunkCtx, client, chunkText, opts, format)
@@ -120,7 +120,7 @@ func Synthesize(ctx context.Context, text, outputPath string, opts Options) erro
 		return err
 	}
 
-	log.Infof("synthesized %d chunks in %s", len(chunks), time.Since(start).Round(time.Millisecond))
+	slog.Info(fmt.Sprintf("synthesized %d chunks in %s", len(chunks), time.Since(start).Round(time.Millisecond)))
 	return nil
 }
 

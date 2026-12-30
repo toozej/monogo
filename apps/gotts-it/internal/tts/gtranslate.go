@@ -13,7 +13,7 @@ import (
 	"time"
 	"unicode/utf8"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 )
 
 const gtranslateTextLimit = 200
@@ -49,7 +49,7 @@ func SynthesizeGoogleTranslate(ctx context.Context, text, outputPath string, opt
 
 	start := time.Now()
 	for i, chunkText := range chunks {
-		log.WithField("chunk", fmt.Sprintf("%d/%d", i+1, len(chunks))).Debugf("google translate tts %d chars", len(chunkText))
+		slog.With("chunk", fmt.Sprintf("%d/%d", i+1, len(chunks))).Debug(fmt.Sprintf("google translate tts %d chars", len(chunkText)))
 
 		audio, err := GtranslateRequest(ctx, client, chunkText, opts.Lang)
 		if err != nil {
@@ -71,7 +71,7 @@ func SynthesizeGoogleTranslate(ctx context.Context, text, outputPath string, opt
 		return err
 	}
 
-	log.Infof("synthesized %d chunks via google translate in %s", len(chunks), time.Since(start).Round(time.Millisecond))
+	slog.Info(fmt.Sprintf("synthesized %d chunks via google translate in %s", len(chunks), time.Since(start).Round(time.Millisecond)))
 	return nil
 }
 

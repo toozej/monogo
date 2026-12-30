@@ -2,7 +2,7 @@
 
 ## Project overview
 
-CLI tool that extracts readable article text from a URL or local HTML file and synthesizes speech via a self-hosted Speaches TTS server (OpenAI-compatible API). It uses Cobra for CLI commands and Logrus for logs.
+CLI tool that extracts readable article text from a URL or local HTML file and synthesizes speech via a self-hosted Speaches TTS server (OpenAI-compatible API). It uses Cobra for CLI commands and slog for logs.
 GoDotEnv and `caarlos0/env` handle configuration, and go-readability extracts articles.
 The app uses openai-go for TTS and GoReleaser for cross-platform builds and Docker images.
 
@@ -106,7 +106,7 @@ The project uses these layout conventions for Go:
 - Table-driven tests with `t.Run` for subtests
 - Errors use `fmt.Errorf` / `os.Exit(1)` for fatal startup errors
 - Configuration via environment variables with `env` struct tags
-- Logs via logrus. Use `--debug` or `-d` to toggle debug mode
+- Logs via slog. Use `--debug` or `-d` to toggle debug mode
 
 **Good test example:**
 

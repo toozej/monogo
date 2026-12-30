@@ -9,7 +9,8 @@ import (
 	"os"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
 
 	"github.com/toozej/monogo/apps/gotts-it/internal/article"
@@ -63,10 +64,10 @@ func serverCmdRunE(cmd *cobra.Command, args []string) error {
 		}
 		processed++
 
-		log.Infof("processing line %d: %s", lineNum, line)
+		slog.Info(fmt.Sprintf("processing line %d: %s", lineNum, line))
 
 		if err := processLine(ctx, line); err != nil {
-			log.Errorf("line %d: %v", lineNum, err)
+			slog.Error(fmt.Sprintf("line %d: %v", lineNum, err))
 			processErrors = append(processErrors, fmt.Errorf("line %d: %w", lineNum, err))
 			if ctxErr := ctx.Err(); ctxErr != nil {
 				processErrors = append(processErrors, ctxErr)
@@ -80,7 +81,7 @@ func serverCmdRunE(cmd *cobra.Command, args []string) error {
 		processErrors = append(processErrors, fmt.Errorf("reading stdin: %w", err))
 	}
 
-	log.Infof("processed %d inputs", processed)
+	slog.Info(fmt.Sprintf("processed %d inputs", processed))
 	return errors.Join(processErrors...)
 }
 
@@ -97,10 +98,10 @@ func processLine(ctx context.Context, line string) error {
 		return fmt.Errorf("extract article from %s: %w", line, err)
 	}
 
-	log.WithFields(log.Fields{
-		"title": art.Title,
-		"chars": len(art.Text),
-	}).Infof("extracted article %q", art.Title)
+	slog.With(
+		"title", art.Title,
+		"chars", len(art.Text),
+	).Info(fmt.Sprintf("extracted article %q", art.Title))
 
 	outputPath := serverOutputPath(art, conf.TTSFormat)
 
@@ -131,7 +132,7 @@ func processLine(ctx context.Context, line string) error {
 		return fmt.Errorf("unknown TTS backend %q: use \"openai\" or \"google\"", conf.TTSBackend)
 	}
 
-	log.Infof("wrote audio to %s", outputPath)
+	slog.Info(fmt.Sprintf("wrote audio to %s", outputPath))
 	return nil
 }
 
