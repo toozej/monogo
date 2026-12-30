@@ -19,8 +19,10 @@ import (
 	"path/filepath"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
+	"github.com/toozej/monogo/pkg/logging"
 
 	"github.com/toozej/monogo/apps/gotts-it/internal/article"
 	"github.com/toozej/monogo/apps/gotts-it/internal/config"
@@ -68,10 +70,10 @@ func rootCmdRunE(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("extract article: %w", err)
 	}
 
-	log.WithFields(log.Fields{
-		"title": art.Title,
-		"chars": len(art.Text),
-	}).Infof("extracted article %q", art.Title)
+	slog.With(
+		"title", art.Title,
+		"chars", len(art.Text),
+	).Info(fmt.Sprintf("extracted article %q", art.Title))
 
 	if conf.Output == "" && conf.OutputDir != "" {
 		if err := os.MkdirAll(conf.OutputDir, 0750); err != nil {
@@ -110,7 +112,7 @@ func rootCmdRunE(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("unknown TTS backend %q: use \"openai\" or \"google\"", conf.TTSBackend)
 	}
 
-	log.Infof("wrote audio to %s", outputPath)
+	slog.Info(fmt.Sprintf("wrote audio to %s", outputPath))
 	return nil
 }
 
@@ -149,9 +151,7 @@ func defaultOutputPathInDir(art article.Article, format, dir string) string {
 }
 
 func rootCmdPreRun(cmd *cobra.Command, args []string) {
-	if debug {
-		log.SetLevel(log.DebugLevel)
-	}
+	logging.ConfigureCLI(debug)
 }
 
 func rootCmdPreRunE(cmd *cobra.Command, args []string) error {
