@@ -9,7 +9,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/sirupsen/logrus"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -167,9 +166,6 @@ func TestGetLatestChromeUserAgent_Fallback(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			// Suppress debug logs for cleaner test output
-			originalLevel := logrus.GetLevel()
-			logrus.SetLevel(logrus.ErrorLevel)
-			defer logrus.SetLevel(originalLevel)
 
 			// Test with macOS to ensure consistent results
 			result := GetLatestChromeUserAgentForOS("darwin")
@@ -194,9 +190,6 @@ func TestGetLatestChromeUserAgent_Timeout(t *testing.T) {
 	defer server.Close()
 
 	// Suppress debug logs for cleaner test output
-	originalLevel := logrus.GetLevel()
-	logrus.SetLevel(logrus.ErrorLevel)
-	defer logrus.SetLevel(originalLevel)
 
 	// Test that timeout triggers fallback
 	start := time.Now()
@@ -332,9 +325,6 @@ func BenchmarkGetChromeUserAgentWithVersion(b *testing.B) {
 
 func BenchmarkGetLatestChromeUserAgent(b *testing.B) {
 	// Suppress logs for cleaner benchmark output
-	originalLevel := logrus.GetLevel()
-	logrus.SetLevel(logrus.ErrorLevel)
-	defer logrus.SetLevel(originalLevel)
 
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
@@ -361,9 +351,6 @@ func ExampleGetLatestChromeUserAgent() {
 
 func TestGetLatestChromeUserAgent_NetworkError(t *testing.T) {
 	// Suppress debug logs for cleaner test output
-	originalLevel := logrus.GetLevel()
-	logrus.SetLevel(logrus.ErrorLevel)
-	defer logrus.SetLevel(originalLevel)
 
 	// Test with an invalid URL that will cause a network error
 	// Since we can't easily mock the HTTP client, we test the actual function
@@ -547,9 +534,6 @@ func TestGetChromeUserAgentWithVersionForOS(t *testing.T) {
 
 func TestGetLatestChromeUserAgentForOS(t *testing.T) {
 	// Suppress debug logs for cleaner test output
-	originalLevel := logrus.GetLevel()
-	logrus.SetLevel(logrus.ErrorLevel)
-	defer logrus.SetLevel(originalLevel)
 
 	tests := []struct {
 		name           string
@@ -746,9 +730,6 @@ func TestGetLatestChromeUserAgentForOS_WithMockServer(t *testing.T) {
 
 func TestGetLatestChromeUserAgentForOS_Fallback(t *testing.T) {
 	// Suppress debug logs for cleaner test output
-	originalLevel := logrus.GetLevel()
-	logrus.SetLevel(logrus.ErrorLevel)
-	defer logrus.SetLevel(originalLevel)
 
 	// Test that fallback works for all supported OS types
 	tests := []struct {
@@ -816,9 +797,6 @@ func BenchmarkGetChromeUserAgentWithVersionForOS(b *testing.B) {
 
 func BenchmarkGetLatestChromeUserAgentForOS(b *testing.B) {
 	// Suppress logs for cleaner benchmark output
-	originalLevel := logrus.GetLevel()
-	logrus.SetLevel(logrus.ErrorLevel)
-	defer logrus.SetLevel(originalLevel)
 
 	goos := "linux"
 

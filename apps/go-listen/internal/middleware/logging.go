@@ -7,7 +7,7 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/toozej/monogo/pkg/logging"
+	"github.com/toozej/monogo/apps/go-listen/internal/logging"
 )
 
 // LoggingMiddleware provides HTTP request logging with correlation IDs
