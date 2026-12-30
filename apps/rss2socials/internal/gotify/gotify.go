@@ -13,7 +13,8 @@ import (
 	"strings"
 	"time"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/toozej/monogo/apps/rss2socials/internal/config"
 )
 
@@ -25,10 +26,10 @@ func LogFailure(message string, err error, conf *config.Config) {
 // LogFailureContext logs an error and sends the optional Gotify notification
 // using ctx so application shutdown does not wait for an unrelated request.
 func LogFailureContext(ctx context.Context, message string, err error, conf *config.Config) {
-	log.Printf("%s: %s", message, err)
+	slog.Info(fmt.Sprintf("%s: %s", message, err))
 	if conf.GotifyURL != "" && conf.GotifyToken != "" {
 		if err := SendGotifyNotificationContext(ctx, conf, message, err.Error()); err != nil {
-			log.Printf("Error sending Gotify notification: %s", err)
+			slog.Info(fmt.Sprintf("Error sending Gotify notification: %s", err))
 		}
 	}
 }
@@ -42,10 +43,10 @@ func LogSuccess(message string, conf *config.Config) {
 // LogSuccessContext logs a success and sends the optional Gotify notification
 // using ctx so application shutdown can cancel the request.
 func LogSuccessContext(ctx context.Context, message string, conf *config.Config) {
-	log.Info(message)
+	slog.Info(message)
 	if conf.GotifyNotifyOnSuccess && conf.GotifyURL != "" && conf.GotifyToken != "" {
 		if err := SendGotifyNotificationContext(ctx, conf, "rss2socials success", message); err != nil {
-			log.Printf("Error sending Gotify success notification: %s", err)
+			slog.Info(fmt.Sprintf("Error sending Gotify success notification: %s", err))
 		}
 	}
 }
