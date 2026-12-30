@@ -3,12 +3,14 @@ package parser
 import (
 	"bufio"
 	"bytes"
+	"context"
 	"fmt"
 	"os"
 	"regexp"
 	"strings"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/toozej/monogo/apps/trails-completionist/internal/types"
 )
 
@@ -18,12 +20,12 @@ func fetchFile(filename string) (*os.File, error) {
 	if err != nil {
 		return nil, err
 	}
-	if log.GetLevel() == log.DebugLevel {
+	if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
 		fileContents, _ := os.ReadFile(filename) // #nosec G304
 		bytesReader := bytes.NewReader(fileContents)
 		bufReader := bufio.NewReader(bytesReader)
 		lineOne, _, _ := bufReader.ReadLine()
-		log.Printf("first line of file contents:\n %s\n", string(lineOne))
+		slog.Info(fmt.Sprintf("first line of file contents:\n %s\n", string(lineOne)))
 	}
 	return f, err
 }

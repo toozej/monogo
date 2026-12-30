@@ -11,7 +11,7 @@ import (
 
 	"github.com/toozej/monogo/apps/trails-completionist/internal/catalog"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 
 	"github.com/toozej/monogo/apps/trails-completionist/internal/config"
 	"github.com/toozej/monogo/apps/trails-completionist/internal/generator"
@@ -35,7 +35,7 @@ func RunTrailsCompletionist(config config.Config, debug bool) error {
 
 	trails := combinedTrails
 	if debug {
-		log.Printf("Generated %d trails", len(trails))
+		slog.Info(fmt.Sprintf("Generated %d trails", len(trails)))
 	}
 
 	// Generate HTML table from checklist
@@ -190,12 +190,12 @@ func ServeHTMLFile(htmlFile, listenAddress string) error {
 	if err != nil {
 		return fmt.Errorf("listen on %s: %w", server.Addr, err)
 	}
-	log.Printf("Serving HTML file on %s", listener.Addr())
+	slog.Info(fmt.Sprintf("Serving HTML file on %s", listener.Addr()))
 	if host, port, err := net.SplitHostPort(listener.Addr().String()); err == nil && net.ParseIP(host).IsUnspecified() {
-		log.Printf("Local page: http://localhost:%s/", port)
-		log.Printf("LAN page: use this computer's LAN IP address and port %s", port)
+		slog.Info(fmt.Sprintf("Local page: http://localhost:%s/", port))
+		slog.Info(fmt.Sprintf("LAN page: use this computer's LAN IP address and port %s", port))
 	} else {
-		log.Printf("Page: http://%s/", listener.Addr())
+		slog.Info(fmt.Sprintf("Page: http://%s/", listener.Addr()))
 	}
 	if err := server.Serve(listener); err != nil && err != http.ErrServerClosed {
 		return fmt.Errorf("error serving generated HTML file: %w", err)
