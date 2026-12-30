@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"time"
 
@@ -14,6 +15,7 @@ import (
 
 	"github.com/toozej/monogo/apps/github-readme-gen/internal/readme"
 	"github.com/toozej/monogo/pkg/avatar"
+	"github.com/toozej/monogo/pkg/logging"
 	"github.com/toozej/monogo/pkg/man"
 	"github.com/toozej/monogo/pkg/version"
 )
@@ -22,9 +24,11 @@ type fetcher interface {
 	Fetch(context.Context, string) (*readme.Data, error)
 }
 
+type clientFactory func(context.Context, string) (fetcher, error)
+
 var rootCmd *cobra.Command
 
-func newRootCommand(newClient func(context.Context, string) fetcher) *cobra.Command {
+func newRootCommand(newClient clientFactory) *cobra.Command {
 	var templatePath string
 	var outputPath string
 	var githubUser string
@@ -58,11 +62,16 @@ func newRootCommand(newClient func(context.Context, string) fetcher) *cobra.Comm
 	return cmd
 }
 
-func run(ctx context.Context, stdout io.Writer, templatePath, outputPath, githubUser, token string, newClient func(context.Context, string) fetcher) error {
+func run(ctx context.Context, stdout io.Writer, templatePath, outputPath, githubUser, token string, newClient clientFactory) error {
 	ctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 	defer cancel()
 
-	data, err := newClient(ctx, token).Fetch(ctx, githubUser)
+	client, err := newClient(ctx, token)
+	if err != nil {
+		return err
+	}
+
+	data, err := client.Fetch(ctx, githubUser)
 	if err != nil {
 		return fmt.Errorf("fetch GitHub data: %w", err)
 	}
@@ -77,14 +86,15 @@ func run(ctx context.Context, stdout io.Writer, templatePath, outputPath, github
 
 // Execute runs the README generator command.
 func Execute() {
+	logging.ConfigureCLI(false)
 	if err := rootCmd.Execute(); err != nil {
-		fmt.Fprintln(os.Stderr, err)
+		slog.Error("README generation failed", "error", err)
 		os.Exit(1)
 	}
 }
 
 func init() {
-	rootCmd = newRootCommand(func(ctx context.Context, token string) fetcher {
+	rootCmd = newRootCommand(func(ctx context.Context, token string) (fetcher, error) {
 		return readme.NewClient(ctx, token)
 	})
 }
