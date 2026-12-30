@@ -1,6 +1,7 @@
 package generator
 
 import (
+	"context"
 	"embed"
 	"fmt"
 	"io/fs"
@@ -10,7 +11,8 @@ import (
 	// noopengrep: go.lang.security.audit.xss.import-text-template.import-text-template
 	"text/template"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/toozej/monogo/apps/trails-completionist/internal/types"
 )
 
@@ -81,7 +83,7 @@ func GenerateChecklist(filename string, trails []types.Trail) error {
 				return nil
 			}
 
-			if log.GetLevel() == log.DebugLevel {
+			if slog.Default().Enabled(context.Background(), slog.LevelDebug) {
 				// Print the file name and content
 				fmt.Printf("File Name: %s\n", path)
 				fmt.Printf("File Content:\n%s\n", fileContent)

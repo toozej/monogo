@@ -22,9 +22,12 @@ package cmd
 import (
 	"fmt"
 	"math"
+	"os"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
+
 	"github.com/spf13/cobra"
+	"github.com/toozej/monogo/pkg/logging"
 
 	"github.com/toozej/monogo/apps/trails-completionist/internal/config"
 	"github.com/toozej/monogo/pkg/avatar"
@@ -37,7 +40,7 @@ import (
 var (
 	conf config.Config
 	// debug controls the logging level for the application.
-	// When true, debug-level logging is enabled through logrus.
+	// When true, debug-level logging is enabled through slog.
 	debug bool
 )
 
@@ -58,15 +61,13 @@ var rootCmd = &cobra.Command{
 // This function is called before both the root command and any subcommands.
 //
 // It configures the logging level based on the debug flag. When debug mode
-// is enabled, logrus is set to DebugLevel for detailed logging output.
+// is enabled, slog is set to DebugLevel for detailed logging output.
 //
 // Parameters:
 //   - cmd: The cobra command being executed
 //   - args: Command-line arguments
 func rootCmdPreRun(cmd *cobra.Command, args []string) error {
-	if debug {
-		log.SetLevel(log.DebugLevel)
-	}
+	logging.ConfigureCLI(debug)
 	if math.IsNaN(conf.MatchDistance) || math.IsInf(conf.MatchDistance, 0) || conf.MatchDistance <= 0 || conf.MatchDistance > 1000 || math.IsNaN(conf.MinimumCoverage) || conf.MinimumCoverage <= 0 || conf.MinimumCoverage > 1 {
 		return fmt.Errorf("matchDistance must be greater than zero and at most 1000. minimumCoverage must be greater than zero and at most one")
 	}
@@ -75,7 +76,8 @@ func rootCmdPreRun(cmd *cobra.Command, args []string) error {
 
 func Execute() {
 	if err := rootCmd.Execute(); err != nil {
-		log.Fatal(err.Error())
+		slog.Error(err.Error())
+		os.Exit(1)
 	}
 }
 
