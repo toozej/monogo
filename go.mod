@@ -44,7 +44,6 @@ require (
 	github.com/openai/openai-go/v3 v3.111.0
 	github.com/rwcarlsen/goexif v0.0.0-20190401172101-9e8deecbddbd
 	github.com/sahilm/fuzzy v0.1.3
-	github.com/sirupsen/logrus v1.10.2
 	github.com/skip2/go-qrcode v0.0.0-20200617195104-da1b6568686e
 	github.com/spf13/afero v1.16.1
 	github.com/spf13/cobra v1.10.2

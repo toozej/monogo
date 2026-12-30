@@ -125,10 +125,8 @@ func replaceAttr(groups []string, a slog.Attr) slog.Attr {
 			}
 		}
 
-		// Keep application attributes from shadowing the stable top-level
-		// schema. logrus handled these collisions by prefixing the application
-		// field with "fields."; preserve that behavior so JSON consumers cannot
-		// mistake a caller-supplied value for the record's metadata.
+		// Keep the record metadata unambiguous when an application field
+		// has the same name. Preserve the existing "fields." prefix.
 		switch a.Key {
 		case "timestamp", "level", "message":
 			a.Key = "fields." + a.Key
