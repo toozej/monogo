@@ -11,7 +11,7 @@ import (
 	"strings"
 	"time"
 
-	log "github.com/sirupsen/logrus"
+	"log/slog"
 
 	"github.com/toozej/monogo/apps/rss2socials/internal/bluesky"
 	"github.com/toozej/monogo/apps/rss2socials/internal/config"
@@ -69,7 +69,7 @@ func RunContext(ctx context.Context, conf config.Config) (runErr error) {
 			if conf.ShortRun {
 				return err
 			}
-			log.Printf("Error fetching RSS feed: %v", err)
+			slog.Info(fmt.Sprintf("Error fetching RSS feed: %v", err))
 			if err := waitForNextCycle(ctx, interval); err != nil {
 				return err
 			}
@@ -87,7 +87,7 @@ func RunContext(ctx context.Context, conf config.Config) (runErr error) {
 			}
 		} else {
 			if conf.ShortRun && len(posts) > 3 {
-				log.Info("Short run mode: processing only the 3 most recent items")
+				slog.Info("Short run mode: processing only the 3 most recent items")
 				posts = newestPosts(posts, 3)
 			}
 
@@ -99,7 +99,7 @@ func RunContext(ctx context.Context, conf config.Config) (runErr error) {
 				if conf.ShortRun {
 					return cycleErr
 				}
-				log.Errorf("Errors processing feed: %v", cycleErr)
+				slog.Error(fmt.Sprintf("Errors processing feed: %v", cycleErr))
 			}
 			if conf.ShortRun {
 				return nil
@@ -184,7 +184,7 @@ func handlePostContext(ctx context.Context, post rss.RSSItem, conf *config.Confi
 	}
 
 	if skipIfExisting && exists && !updated {
-		log.Debugf("Skipping existing post %s: PostNewEntriesOnly enabled on first cycle", post.Link)
+		slog.Debug(fmt.Sprintf("Skipping existing post %s: PostNewEntriesOnly enabled on first cycle", post.Link))
 		return nil
 	}
 
@@ -199,7 +199,7 @@ func handlePostContext(ctx context.Context, post rss.RSSItem, conf *config.Confi
 
 	switch {
 	case exists && updated:
-		log.Printf("Post has been updated: %s", post.Title)
+		slog.Info(fmt.Sprintf("Post has been updated: %s", post.Title))
 		tootContent = fmt.Sprintf("Updated post: %s", post.Link)
 	case !exists:
 		tootContent = mastodon.GetTootContent(post)
@@ -245,7 +245,7 @@ func handlePostContext(ctx context.Context, post rss.RSSItem, conf *config.Confi
 		case err != nil:
 			postErr = errors.Join(postErr, fmt.Errorf("check mastodon status for %q: %w", post.Link, err))
 		case alreadyPosted:
-			log.Debugf("Skipping Mastodon: already posted %s", post.Link)
+			slog.Debug(fmt.Sprintf("Skipping Mastodon: already posted %s", post.Link))
 		default:
 			err = mastodon.TootPostContext(ctx, *conf, tootContent, deliveryKey(post, "mastodon"))
 			if err != nil {
@@ -270,7 +270,7 @@ func handlePostContext(ctx context.Context, post rss.RSSItem, conf *config.Confi
 		case err != nil:
 			postErr = errors.Join(postErr, fmt.Errorf("check bluesky status for %q: %w", post.Link, err))
 		case alreadyPosted:
-			log.Debugf("Skipping Bluesky: already posted %s", post.Link)
+			slog.Debug(fmt.Sprintf("Skipping Bluesky: already posted %s", post.Link))
 		default:
 			opCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			err := bluesky.Post(opCtx, *conf, tootContent)
@@ -293,7 +293,7 @@ func handlePostContext(ctx context.Context, post rss.RSSItem, conf *config.Confi
 		case err != nil:
 			postErr = errors.Join(postErr, fmt.Errorf("check threads status for %q: %w", post.Link, err))
 		case alreadyPosted:
-			log.Debugf("Skipping Threads: already posted %s", post.Link)
+			slog.Debug(fmt.Sprintf("Skipping Threads: already posted %s", post.Link))
 		default:
 			opCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
 			err := threads.Post(opCtx, *conf, tootContent)

@@ -5,8 +5,9 @@ import (
 	"os"
 	"time"
 
+	"log/slog"
+
 	"github.com/glebarez/sqlite"
-	log "github.com/sirupsen/logrus"
 	"github.com/toozej/monogo/apps/rss2socials/internal/rss"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -40,7 +41,7 @@ func InitDB(path ...string) error {
 		dbPath = p
 	}
 
-	log.Debugf("Opening database at %s", dbPath)
+	slog.Debug("Opening database", "path", dbPath)
 	database, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),
 	})
@@ -244,7 +245,7 @@ func IsFirstCycleE() (bool, error) {
 func IsFirstCycle() bool {
 	first, err := IsFirstCycleE()
 	if err != nil {
-		log.Errorf("Error counting posts: %v", err)
+		slog.Error(fmt.Sprintf("Error counting posts: %v", err))
 		return false
 	}
 	return first
