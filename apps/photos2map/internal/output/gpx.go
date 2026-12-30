@@ -4,8 +4,9 @@ import (
 	"encoding/xml"
 	"fmt"
 
+	"log/slog"
+
 	"github.com/go-echarts/go-echarts/v2/opts"
-	log "github.com/sirupsen/logrus"
 	"github.com/twpayne/go-gpx"
 )
 
@@ -52,6 +53,6 @@ func GenerateGPX(gpsData []opts.GeoData) error {
 	if err := commit(); err != nil {
 		return fmt.Errorf("commit GPX output: %w", err)
 	}
-	log.Println("GPX file generated successfully.")
+	slog.Info("GPX file generated successfully.")
 	return nil
 }
