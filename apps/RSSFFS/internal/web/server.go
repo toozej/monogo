@@ -15,10 +15,10 @@ import (
 
 	"log/slog"
 
-	httpSwagger "github.com/swaggo/http-swagger/v2"
-	_ "github.com/toozej/monogo/apps/RSSFFS/docs"
+	"github.com/toozej/monogo/apps/RSSFFS/docs"
 	"github.com/toozej/monogo/apps/RSSFFS/internal/config"
 	"github.com/toozej/monogo/pkg/logging"
+	"github.com/toozej/monogo/pkg/scalar"
 	"github.com/toozej/monogo/pkg/version"
 )
 
@@ -69,9 +69,7 @@ func (s *Server) SetupRoutes() *http.ServeMux {
 	mux.HandleFunc("/logs", s.withMiddleware(s.handleLogs))
 	mux.HandleFunc("/logs/stream", s.withMiddleware(s.handleLogsSSE))
 	mux.HandleFunc("/static/", s.withMiddleware(s.handleStatic))
-	mux.Handle("/swagger/", s.withMiddleware(httpSwagger.Handler(
-		httpSwagger.URL("/swagger/doc.json"),
-	).ServeHTTP))
+	mux.Handle("/swagger/", s.withMiddleware(scalar.Handler(docs.SwaggerInfo.ReadDoc()).ServeHTTP))
 
 	// Direct routes for common assets (for backward compatibility and convenience)
 	mux.HandleFunc("/style.css", s.withMiddleware(s.handleDirectAsset))

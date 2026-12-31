@@ -14,11 +14,12 @@ import (
 	"strings"
 
 	"github.com/maxence-charriere/go-app/v10/pkg/app"
-	httpSwagger "github.com/swaggo/http-swagger/v2"
-	_ "github.com/toozej/monogo/apps/go-castctl/docs"
+
+	"github.com/toozej/monogo/apps/go-castctl/docs"
 	"github.com/toozej/monogo/apps/go-castctl/internal/castor"
 	"github.com/toozej/monogo/apps/go-castctl/internal/config"
 	"github.com/toozej/monogo/apps/go-castctl/internal/ui"
+	"github.com/toozej/monogo/pkg/scalar"
 	"github.com/toozej/monogo/pkg/version"
 )
 
@@ -61,9 +62,7 @@ func New(cfg config.Server, service castor.Service) *Server {
 		mux.HandleFunc(path, s.handleReceive)
 	}
 	mux.HandleFunc("/devices", s.handleDevices)
-	mux.Handle("/swagger/", httpSwagger.Handler(
-		httpSwagger.URL("/swagger/doc.json"),
-	))
+	mux.Handle("/swagger/", scalar.Handler(docs.SwaggerInfo.ReadDoc()))
 	mux.Handle("/", &app.Handler{
 		Name:            "go-castctl",
 		ShortName:       "go-castctl",

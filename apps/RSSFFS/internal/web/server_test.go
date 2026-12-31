@@ -123,8 +123,8 @@ func TestSwaggerRoute(t *testing.T) {
 				if got := w.Header().Get("Content-Type"); !strings.Contains(got, "text/html") {
 					t.Fatalf("Content-Type = %q, want HTML", got)
 				}
-				if !strings.Contains(w.Body.String(), "Swagger UI") {
-					t.Fatal("response does not contain Swagger UI")
+				if !strings.Contains(w.Body.String(), "/swagger/scalar.js") {
+					t.Fatal("response is missing the local Scalar script")
 				}
 			}
 		})
