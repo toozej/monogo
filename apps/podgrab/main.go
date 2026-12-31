@@ -17,15 +17,15 @@ import (
 	"github.com/jasonlvhit/gocron"
 	_ "github.com/joho/godotenv/autoload"
 	"github.com/spf13/cobra"
-	swaggerFiles "github.com/swaggo/files"
-	ginSwagger "github.com/swaggo/gin-swagger"
+
 	"github.com/toozej/monogo/apps/podgrab/controllers"
 	"github.com/toozej/monogo/apps/podgrab/db"
-	_ "github.com/toozej/monogo/apps/podgrab/docs"
+	"github.com/toozej/monogo/apps/podgrab/docs"
 	"github.com/toozej/monogo/apps/podgrab/internal/logger"
 	"github.com/toozej/monogo/apps/podgrab/service"
 	"github.com/toozej/monogo/pkg/avatar"
 	"github.com/toozej/monogo/pkg/man"
+	"github.com/toozej/monogo/pkg/scalar"
 	"github.com/toozej/monogo/pkg/version"
 )
 
@@ -281,7 +281,7 @@ func applicationRouter(r *gin.Engine, password string) *gin.RouterGroup {
 }
 
 func registerSwaggerRoute(router *gin.RouterGroup) {
-	router.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+	router.GET("/swagger/*any", gin.WrapH(scalar.Handler(docs.SwaggerInfo.ReadDoc())))
 }
 
 func registerWebsocketRoute(router *gin.RouterGroup) {

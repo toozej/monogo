@@ -612,7 +612,7 @@ var SwaggerInfo = &swag.Spec{
 	BasePath:         "/",
 	Schemes:          []string{"http", "https"},
 	Title:            "go-listen API",
-	Description:      "Manage Spotify incoming playlists, add artists, and discover artists by scraping web pages.\nWhen HTTP Basic Auth is configured, it protects the API and Swagger UI. POST operations also require a token from GET /api/csrf-token in the X-CSRF-Token header.",
+	Description:      "Manage Spotify incoming playlists, add artists, and discover artists by scraping web pages.\nWhen HTTP Basic Auth is configured, it protects the API and Scalar. POST operations also require a token from GET /api/csrf-token in the X-CSRF-Token header.",
 	InfoInstanceName: "swagger",
 	SwaggerTemplate:  docTemplate,
 	LeftDelim:        "{{",

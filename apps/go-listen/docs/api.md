@@ -12,14 +12,14 @@ http://localhost:8080
 ## Authentication
 
 HTTP Basic Auth is optional on loopback addresses. Non-loopback addresses require it.
-Set `SECURITY_USERNAME` and `SECURITY_PASSWORD` to protect the web interface, API, generated Swagger document, and Swagger UI alike. For
+Set `SECURITY_USERNAME` and `SECURITY_PASSWORD` to protect the web interface, API, generated Swagger document, and Scalar alike. For
 example, add `--user "$SECURITY_USERNAME:$SECURITY_PASSWORD"` to curl commands.
 
 ## Interactive API documentation
 
 After you start the server, open
 [`/swagger/index.html`](http://localhost:8080/swagger/index.html) for the
-interactive Swagger UI. The generated Swagger 2.0 document is available at
+interactive Scalar. The generated Swagger 2.0 document is available at
 `/swagger/doc.json`. Both routes follow the Basic Auth behavior described
 above.
 

@@ -69,7 +69,7 @@ The web interface will be available at `http://localhost:8080` (or your configur
 - **Input validation**: Client-side and server-side URL validation
 - **Progress indicators**: Visual feedback while the application processes RSS feeds
 
-Interactive Swagger API documentation is available at
+Interactive Scalar API documentation is available at
 `http://localhost:8080/swagger/index.html`. It follows the same configuration for HTTP Basic authentication as the web interface.
 
 #### Web Server Configuration

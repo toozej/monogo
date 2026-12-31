@@ -7,7 +7,7 @@ Send the discovered video to the TV or resolve it into the browser's HTML video 
 
 ## Routes
 
-Interactive Swagger API documentation is available at
+Interactive Scalar API documentation is available at
 `http://127.0.0.1:8080/swagger/index.html` while the server runs. The generated
 Swagger 2.0 document is available at `/swagger/doc.json`.
 

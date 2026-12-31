@@ -80,7 +80,7 @@ make local-run
 
 The compiled binary is output to `out/podgrab`.
 
-Access the web interface at `http://localhost:8080`. Interactive Swagger API
+Access the web interface at `http://localhost:8080`. Interactive Scalar API
 documentation is available at `http://localhost:8080/swagger/index.html` and
 uses the same optional `PASSWORD` authentication as the application.
 
@@ -201,7 +201,7 @@ See [Contributing workflow](docs/development/setup.md#contribute-workflow) for c
 - **[CI/CD Guide](docs/ci-cd.md)**: GitHub Actions workflows and automation
 - **[Contribute](docs/development/setup.md#contribute-workflow)**: How to contribute to Podgrab
 - **[Logs Guide](internal/logger/README.md)**: Documentation for structured logs
-- **Swagger API Documentation**: Interactive REST API reference at
+- **Scalar API Documentation**: Interactive REST API reference at
   `/swagger/index.html` on a running Podgrab server
 - **[Architecture](docs/architecture/)**: System design and architecture
 

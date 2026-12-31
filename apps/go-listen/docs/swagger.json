@@ -5,7 +5,7 @@
     ],
     "swagger": "2.0",
     "info": {
-        "description": "Manage Spotify incoming playlists, add artists, and discover artists by scraping web pages.\nWhen HTTP Basic Auth is configured, it protects the API and Swagger UI. POST operations also require a token from GET /api/csrf-token in the X-CSRF-Token header.",
+        "description": "Manage Spotify incoming playlists, add artists, and discover artists by scraping web pages.\nWhen HTTP Basic Auth is configured, it protects the API and Scalar. POST operations also require a token from GET /api/csrf-token in the X-CSRF-Token header.",
         "title": "go-listen API",
         "contact": {},
         "version": "1.0"

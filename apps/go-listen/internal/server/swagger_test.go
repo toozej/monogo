@@ -37,31 +37,28 @@ func newSwaggerTestServer(t *testing.T, username, password string) *Server {
 	return server
 }
 
-func TestServer_ServesSwaggerUIAndDocument(t *testing.T) {
+func TestServer_ServesScalarAndDocument(t *testing.T) {
 	server := newSwaggerTestServer(t, "", "")
 
 	index := httptest.NewRecorder()
 	server.router.ServeHTTP(index, httptest.NewRequest(http.MethodGet, "/swagger/index.html", http.NoBody))
 	if index.Code != http.StatusOK {
-		t.Fatalf("Swagger UI status = %d, want %d", index.Code, http.StatusOK)
+		t.Fatalf("Scalar status = %d, want %d", index.Code, http.StatusOK)
 	}
 	if contentType := index.Header().Get("Content-Type"); !strings.Contains(contentType, "text/html") {
-		t.Fatalf("Swagger UI Content-Type = %q, want HTML", contentType)
+		t.Fatalf("Scalar Content-Type = %q, want HTML", contentType)
 	}
-	if body := index.Body.String(); !strings.Contains(body, "/swagger/doc.json") &&
-		!strings.Contains(body, `\/swagger\/doc.json`) {
-		t.Fatalf("Swagger UI does not reference the generated document: %q", body)
-	} else if strings.Contains(body, "cdn.jsdelivr.net") {
-		t.Fatalf("Swagger UI unexpectedly depends on CDN assets")
+	if !strings.Contains(index.Body.String(), "/swagger/scalar.js") {
+		t.Fatal("Scalar page is missing the local script")
 	}
 
-	stylesheet := httptest.NewRecorder()
-	server.router.ServeHTTP(stylesheet, httptest.NewRequest(http.MethodGet, "/swagger/swagger-ui.css", http.NoBody))
-	if stylesheet.Code != http.StatusOK {
-		t.Fatalf("Swagger stylesheet status = %d, want %d", stylesheet.Code, http.StatusOK)
+	script := httptest.NewRecorder()
+	server.router.ServeHTTP(script, httptest.NewRequest(http.MethodGet, "/swagger/scalar.js", http.NoBody))
+	if script.Code != http.StatusOK {
+		t.Fatalf("Scalar script status = %d, want %d", script.Code, http.StatusOK)
 	}
-	if contentType := stylesheet.Header().Get("Content-Type"); !strings.Contains(contentType, "text/css") {
-		t.Fatalf("Swagger stylesheet Content-Type = %q, want CSS", contentType)
+	if contentType := script.Header().Get("Content-Type"); !strings.Contains(contentType, "text/javascript") {
+		t.Fatalf("Scalar script Content-Type = %q, want JavaScript", contentType)
 	}
 
 	document := httptest.NewRecorder()
@@ -85,7 +82,7 @@ func TestServer_SwaggerUsesConfiguredBasicAuth(t *testing.T) {
 	unauthorized := httptest.NewRecorder()
 	server.router.ServeHTTP(unauthorized, httptest.NewRequest(http.MethodGet, "/swagger/index.html", http.NoBody))
 	if unauthorized.Code != http.StatusUnauthorized {
-		t.Fatalf("unauthenticated Swagger UI status = %d, want %d", unauthorized.Code, http.StatusUnauthorized)
+		t.Fatalf("unauthenticated Scalar status = %d, want %d", unauthorized.Code, http.StatusUnauthorized)
 	}
 	if challenge := unauthorized.Header().Get("WWW-Authenticate"); !strings.Contains(challenge, "Basic") {
 		t.Fatalf("WWW-Authenticate = %q, want a Basic challenge", challenge)
@@ -96,6 +93,6 @@ func TestServer_SwaggerUsesConfiguredBasicAuth(t *testing.T) {
 	request.SetBasicAuth("docs-user", "docs-password")
 	server.router.ServeHTTP(authorized, request)
 	if authorized.Code != http.StatusOK {
-		t.Fatalf("authenticated Swagger UI status = %d, want %d", authorized.Code, http.StatusOK)
+		t.Fatalf("authenticated Scalar status = %d, want %d", authorized.Code, http.StatusOK)
 	}
 }

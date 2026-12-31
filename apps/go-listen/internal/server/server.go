@@ -11,8 +11,7 @@ import (
 	"strings"
 	"time"
 
-	httpSwagger "github.com/swaggo/http-swagger/v2"
-	_ "github.com/toozej/monogo/apps/go-listen/docs"
+	"github.com/toozej/monogo/apps/go-listen/docs"
 	"github.com/toozej/monogo/apps/go-listen/internal/config"
 	"github.com/toozej/monogo/apps/go-listen/internal/middleware"
 	"github.com/toozej/monogo/apps/go-listen/internal/services/playlist"
@@ -20,12 +19,13 @@ import (
 	"github.com/toozej/monogo/apps/go-listen/internal/services/spotify"
 	"github.com/toozej/monogo/apps/go-listen/internal/types"
 	"github.com/toozej/monogo/pkg/logging"
+	"github.com/toozej/monogo/pkg/scalar"
 )
 
 // @title go-listen API
 // @version 1.0
 // @description Manage Spotify incoming playlists, add artists, and discover artists by scraping web pages.
-// @description When HTTP Basic Auth is configured, it protects the API and Swagger UI. POST operations also require a token from GET /api/csrf-token in the X-CSRF-Token header.
+// @description When HTTP Basic Auth is configured, it protects the API and Scalar. POST operations also require a token from GET /api/csrf-token in the X-CSRF-Token header.
 // @BasePath /
 // @schemes http https
 // @securityDefinitions.basic BasicAuth
@@ -202,9 +202,7 @@ func (s *Server) setupRoutes() {
 	// Keep the interactive documentation on the same protected surface as the
 	// API. When Basic Auth is configured it therefore protects both the UI and
 	// its generated OpenAPI document.
-	protectedMux.Handle("/swagger/", httpSwagger.Handler(
-		httpSwagger.URL("/swagger/doc.json"),
-	))
+	protectedMux.Handle("/swagger/", scalar.Handler(docs.SwaggerInfo.ReadDoc()))
 
 	// OAuth routes use GET and carry opaque, provider-issued code/state values
 	// that can legitimately contain byte sequences (for example "--") which the

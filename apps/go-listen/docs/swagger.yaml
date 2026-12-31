@@ -195,7 +195,7 @@ info:
   contact: {}
   description: |-
     Manage Spotify incoming playlists, add artists, and discover artists by scraping web pages.
-    When HTTP Basic Auth is configured, it protects the API and Swagger UI. POST operations also require a token from GET /api/csrf-token in the X-CSRF-Token header.
+    When HTTP Basic Auth is configured, it protects the API and Scalar. POST operations also require a token from GET /api/csrf-token in the X-CSRF-Token header.
   title: go-listen API
   version: "1.0"
 paths:

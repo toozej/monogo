@@ -124,7 +124,7 @@ go-listen scrape --url https://example.com/artists \
 
 ### REST API
 
-Open `/swagger/index.html` on the running server for interactive Swagger API
+Open `/swagger/index.html` on the running server for interactive Scalar API
 documentation, or see the detailed REST [API Documentation](docs/api.md).
 
 ## Configuration Options

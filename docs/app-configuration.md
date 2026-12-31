@@ -85,7 +85,17 @@ swaggerGeneralInfo: internal/server/server.go
 Add [Swag declarative comments](https://github.com/swaggo/swag#declarative-comments-format)
 to that general-info file and to each API handler. `make app-generate APP=<app>`
 then writes the generated Go package, JSON specification, and YAML specification
-to `apps/<app>/docs/`. The app must import the generated Go package so the runtime Swagger UI can resolve its specification.
+to `apps/<app>/docs/`. Import the generated Go package in the app.
+Mount `scalar.Handler(docs.SwaggerInfo.ReadDoc())` at `/swagger/` with the API authentication middleware.
+
+Open `/swagger/index.html` to view the API in Scalar.
+The page loads the generated document from `/swagger/doc.json`.
+The app serves the Scalar bundle locally. The page disables Scalar Agent and telemetry.
+The browser can connect only to the app origin.
+
+To update Scalar, extract `dist/browser/standalone.js` and `LICENSE` from the
+`@scalar/api-reference` npm package. Run `gzip -n -9 -c dist/browser/standalone.js > pkg/scalar/scalar.js.gz`.
+Copy the license to `pkg/scalar/LICENSE`. Update the version in `pkg/scalar/scalar.go`.
 
 Use `make swagger-generate APP=<app>` to regenerate only the Swagger artifacts.
 The command is a no-op for apps that do not opt in. Git tracks generated specifications. The normal generation and pre-commit workflows keep them current.
