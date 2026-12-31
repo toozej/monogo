@@ -16,7 +16,7 @@ require (
 	github.com/chromedp/chromedp v0.24.8
 	github.com/davhofer/botsky v0.0.0-20250218025645-d30f6a2851dd
 	github.com/gin-contrib/location v1.0.3
-	github.com/gin-gonic/gin v1.12.0
+	github.com/gin-gonic/gin v1.13.1-0.20261227035017-4886642619eb
 	github.com/glebarez/sqlite v1.11.0
 	github.com/go-echarts/go-echarts/v2 v2.7.3
 	github.com/go-git/go-billy/v5 v5.9.2
