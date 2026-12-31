@@ -31,6 +31,9 @@ include_verbatim = false
 # these source URLs. Verified in the 2026-10-25 CI run:
 # https://github.com/toozej/monogo/actions/runs/40233032724
 exclude = [
+    # The BBBike directory returned HTTP 200 locally. GitHub Actions timed out
+    # on all three attempts in https://github.com/toozej/monogo/actions/runs/53020139277.
+    '^https://download[.]bbbike[.]org/osm/bbbike/Portland/$',
     # Remove this exception when Docker Hub publishes the first rss2socials image.
     '^https://hub[.]docker[.]com/r/toozej/rss2socials$',
     '^https://stackoverflow\.com/a/60675491$',
