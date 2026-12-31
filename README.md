@@ -378,8 +378,19 @@ It creates the real GitHub release at `apps/<app>/vX.Y.Z` with `gh`.
 
 Use the same commit, branch, version, toolchain, and build options for each build.
 Run `make reproducibility-test APP=golang-starter` to compare two clean snapshots.
-The test compares checksums for archives and Linux packages.
-It skips container images, signatures, and software bills of materials.
+The test compares archive and Linux package checksums.
+It compares the SPDX software bills of materials (SBOMs) for each archive.
+It ignores only the generation time and the UUID in the document namespace.
+It preserves the original reports in the second snapshot.
+
+CI runs `make reproducibility-test APP=golang-starter CHECK_IMAGES=true`.
+This option requires jq and a Docker Buildx builder with the OCI exporter.
+Each run uses a fresh build context for each runtime Dockerfile and disables the build cache.
+The test compares Linux AMD64 and ARM64 manifest digests and image SBOMs when the app provides those binaries.
+It resolves base tags once per comparison and prints the digests in the log.
+The weekly refresh can still use newer base images.
+External package repositories can change between builds.
+The test skips publication, signatures, and attestations.
 
 GoReleaser uses the commit timestamp for binaries, archive files, and packages.
 The build uses `-trimpath` and sets the date in the manpage to the commit date.

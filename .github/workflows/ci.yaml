@@ -59,8 +59,9 @@ jobs:
           git diff --exit-code
           go mod verify
           go mod tidy -diff
-      - name: Compare starter release checksums across two snapshots
-        run: make reproducibility-test APP=golang-starter
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Compare release files, SBOMs, and starter images across two snapshots
+        run: make reproducibility-test APP=golang-starter CHECK_IMAGES=true
       - name: Test Go tool retry behavior
         run: make go-tools-test
       - name: Test concurrent package publication

@@ -501,17 +501,9 @@ demo: app-check local-build ## Run APP demo script (apps/APP/demo.sh) against th
 		echo "Add an executable bash script there to enable 'make APP=$(APP) demo'."; \
 	fi
 
-reproducibility-test: app-generate goreleaser-install ## Compare two clean snapshots of APP
-	@set -eu; \
-	tmpdir=$$(mktemp -d); \
-	trap 'rm -rf "$$tmpdir"' EXIT; \
-	for run in 1 2; do \
-		GORELEASER_CURRENT_TAG=$(APP_VERSION_TAG) goreleaser release --snapshot --clean \
-			--skip=docker,sign,sbom,publish --config $(APP_DIR)/.goreleaser.yml; \
-		cp dist/$(APP)/checksums.txt "$$tmpdir/$$run"; \
-	done; \
-	test -s "$$tmpdir/1"; \
-	diff -u "$$tmpdir/1" "$$tmpdir/2"
+reproducibility-test: app-generate goreleaser-install syft-install ## Compare release files and SBOMs. Set CHECK_IMAGES=true to compare OCI images.
+	GORELEASER_CURRENT_TAG=$(APP_VERSION_TAG) CHECK_IMAGES=$(CHECK_IMAGES) \
+		scripts/check-reproducibility.sh "$(APP)" "$(APP_BINARY)"
 
 release-test: app-generate goreleaser-install ## Check GoReleaser config and build APP snapshot
 	$(MAKE) release-test-no-generate APP=$(APP)
