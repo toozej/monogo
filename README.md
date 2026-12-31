@@ -395,6 +395,13 @@ Because the cask and uploaded archives come from one build, the cask's checksum 
 Do not add a second GoReleaser run to publish the cask.
 A new build on another runner previously caused `brew upgrade` SHA-256 mismatches.
 
+Nix, MacPorts, and Homebrew use `scripts/publish-package-file.sh` to publish one file per app.
+If another release advances the branch, the script waits for a random interval and retries with a fresh checkout.
+It makes up to five push attempts.
+If another release already published the same file, the script succeeds.
+If the file changed to different content, the script stops so you can check the version.
+Run `make package-publish-test` to test this behavior with local Git repositories.
+
 #### Trigger a release of a specific app
 
 The recommended path computes the next version and pushes the tag for you:
