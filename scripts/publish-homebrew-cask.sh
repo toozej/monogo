@@ -41,27 +41,8 @@ fi
 cask_name="$(basename "${cask_file}")"
 echo "Found rendered cask: ${cask_file}"
 
-workdir="$(mktemp -d)"
-trap 'rm -rf "${workdir}"' EXIT
-
-git clone --depth 1 \
+bash "$(dirname "$0")/publish-package-file.sh" \
 	"https://x-access-token:${TAP_GITHUB_TOKEN}@github.com/${TAP_OWNER}/${TAP_REPO}.git" \
-	"${workdir}/tap"
-
-dest_dir="${workdir}/tap/${TAP_CASK_DIR}"
-mkdir -p "${dest_dir}"
-cp "${cask_file}" "${dest_dir}/${cask_name}"
-
-cd "${workdir}/tap"
-git config user.name "${GIT_AUTHOR_NAME}"
-git config user.email "${GIT_AUTHOR_EMAIL}"
-git add "${TAP_CASK_DIR}/${cask_name}"
-
-if git diff --cached --quiet; then
-	echo "Cask ${cask_name} is already up to date in ${TAP_OWNER}/${TAP_REPO}; nothing to publish."
-	exit 0
-fi
-
-git commit -m "Brew cask update for ${APP} version ${VERSION_TAG}"
-git push origin HEAD
-echo "Published ${cask_name} (${APP} ${VERSION_TAG}) to ${TAP_OWNER}/${TAP_REPO}."
+	"$cask_file" "${TAP_CASK_DIR}/${cask_name}" \
+	"Brew cask update for ${APP} version ${VERSION_TAG}" \
+	"$GIT_AUTHOR_NAME" "$GIT_AUTHOR_EMAIL"

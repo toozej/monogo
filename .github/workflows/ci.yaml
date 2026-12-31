@@ -61,6 +61,8 @@ jobs:
           go mod tidy -diff
       - name: Test Go tool retry behavior
         run: make go-tools-test
+      - name: Test concurrent package publication
+        run: make package-publish-test
       - name: Run pre-commit hooks
         # Dedicated steps below report documentation findings separately.
         env:

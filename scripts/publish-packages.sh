@@ -6,8 +6,6 @@ tag=${2:?Specify a version tag}
 binary=$(awk '$1 == "binary:" {print $2}' "apps/$app/app.yaml")
 name=${binary,,}
 dist=dist/$app
-scratch=$(mktemp -d)
-trap 'rm -rf "$scratch"' EXIT
 
 if [[ ${3:-} == macports ]]; then
 	archive="${app}_Darwin_all.tar.gz"
@@ -42,16 +40,8 @@ PORT
 fi
 
 publish() {
-	local remote=$1 source=$2 target=$3
-	local repo="$scratch/checkout"
-	git clone --depth 1 "$remote" "$repo"
-	install -D -m644 "$source" "$repo/$target"
-	git -C "$repo" add -- "$target"
-	if ! git -C "$repo" diff --cached --quiet; then
-		git -C "$repo" -c user.name=toozej -c user.email=toozej@users.noreply.github.com commit -m "Update $app to $tag"
-		git -C "$repo" push origin HEAD
-	fi
-	rm -rf "$repo"
+	bash "$(dirname "$0")/publish-package-file.sh" "$1" "$2" "$3" \
+		"Update $app to $tag" toozej toozej@users.noreply.github.com
 }
 
 if [[ -n ${PACKAGES_TOKEN:-} ]]; then

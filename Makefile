@@ -115,7 +115,7 @@ COSIGN_VERIFY_RETRY_DELAYS ?=
 .PHONY: all list-apps app-list import new-app delete-app migrate-internal-package app-check common-generate app-generate swagger-generate generate generate-all app-templates-check templates-check vet test build release release-all delete-release re-release verify verify-checksums verify-docker verify-docker-all-registries run up down docker-vet docker-test docker-build distroless-build distroless-run install local local-all local-update-deps local-vet local-vendor local-test local-cover local-build local-wasm-build wasm-build-all local-run local-kill local-iterate release-test local-install docker-login go-tools-install binary-tools-install binary-tools-update release-tools-install docker-refresh-tools-install ci-release ci-docker-refresh system-tools-install pre-commit-tools-install pre-commit-install pre-commit-update pre-commit-run pre-commit pre-reqs licenses licenses-all update-golang-version upload-secrets-to-gh upload-secrets-envfile-to-1pass docs diagrams mutation-test test-changed watch-test profile-cpu profile-mem profile-all benchmark demo clean clean-all help
 .PHONY: common-generate-no-prereqs app-generate-no-prereqs swagger-generate-no-prereqs generate-no-prereqs generate-all-no-prereqs app-templates-check-no-generate docker-vet-no-generate docker-test-no-generate docker-build-no-generate release-test-no-generate local-no-prereqs local-vet-no-prereqs ci-docker-refresh-no-prereqs pre-commit-install-no-prereqs pre-commit-run-no-generate licenses-no-prereqs licenses-all-no-prereqs
 .PHONY: $(GO_TOOL_INSTALL_TARGETS) $(BINARY_TOOL_INSTALL_TARGETS)
-.PHONY: pre-commit-update-pins pre-commit-update-install pre-commit-update-validate pre-commit-hooks-no-generate govulncheck go-tools-test
+.PHONY: pre-commit-update-pins pre-commit-update-install pre-commit-update-validate pre-commit-hooks-no-generate govulncheck go-tools-test package-publish-test
 .PHONY: vale-sync vale lychee docs-check binary-tools-test pages-build pages-check
 
 all: pre-commit-tools-install ## Run default workflow for every app using Docker where available
@@ -658,6 +658,9 @@ govulncheck: govulncheck-install wasm-build-all ## Scan Go packages for known vu
 
 go-tools-test: ## Test Go tool retry behavior without network access
 	bash scripts/test-go-tools.sh
+
+package-publish-test: ## Test concurrent package publication with local Git repositories
+	bash scripts/test-publish-package-file.sh
 
 licenses: go-licenses-install ## Report third-party licenses for APP
 	$(MAKE) licenses-no-prereqs APP=$(APP)
