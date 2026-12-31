@@ -94,16 +94,16 @@ You must pass `VERSION` explicitly.
 
 ### Reproducible archives
 
-Archives for each architecture are byte-for-byte reproducible across builds.
-The build uses `-trimpath` and sets `mod_timestamp` to the commit timestamp.
-The `scripts/normalize-archive-mtimes.sh` script sets the mtimes of bundled files to that timestamp.
-This GoReleaser `before` hook must run last.
-The build also uses `gzip -n` for manpages.
+Use the same commit, branch, version, toolchain, and build options for each build.
+Run `make reproducibility-test APP=golang-starter` to compare two clean snapshots.
+The test compares checksums for archives and Linux packages.
+It skips container images, signatures, and software bills of materials.
 
-The `Darwin_all` universal binary is the only exception.
-GoReleaser merges architectures in nondeterministic order, so its content is not reproducible.
-The build still pins its mtime.
-This exception is harmless because each release comes from a single build.
+GoReleaser uses the commit timestamp for binaries, archive files, and packages.
+The build uses `-trimpath` and sets the date in the manpage to the commit date.
+The build uses `gzip -n` to omit the compression time.
+Python 3 runs `scripts/order-universal.py` before GoReleaser archives the macOS binary.
+The script sorts the architectures by CPU type and preserves the executable code for each architecture.
 
 ### Homebrew cask
 

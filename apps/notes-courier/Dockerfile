@@ -33,7 +33,7 @@ ARG BUILT_AT=unknown
 ARG BUILDER=unknown
 
 RUN LDFLAGS="-s -w -X github.com/toozej/monogo/pkg/version.Version=${VERSION} -X github.com/toozej/monogo/pkg/version.Commit=${COMMIT} -X github.com/toozej/monogo/pkg/version.Branch=${BRANCH} -X github.com/toozej/monogo/pkg/version.BuiltAt=${BUILT_AT} -X github.com/toozej/monogo/pkg/version.Builder=${BUILDER}" && \
-    CGO_ENABLED=0 go build -o /out/notes-courier -ldflags="${LDFLAGS}" ./apps/notes-courier
+    CGO_ENABLED=0 go build -trimpath -o /out/notes-courier -ldflags="${LDFLAGS}" ./apps/notes-courier
 RUN mkdir -p /container-root/home/nonroot && \
     chown -R 65532:65532 /container-root
 

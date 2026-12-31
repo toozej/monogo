@@ -75,8 +75,8 @@ PRE_COMMIT_GO_TOOL_INSTALL_TARGETS := $(addsuffix -install,$(PRE_COMMIT_GO_TOOL_
 THIS_MAKEFILE := $(firstword $(MAKEFILE_LIST))
 
 # Build info
-BUILDER = $(shell whoami)@$(shell hostname)
-NOW = $(shell date -u +"%Y-%m-%dT%H:%M:%SZ")
+BUILDER = make
+NOW = $(shell git log -1 --format=%cI)
 
 # Version control
 VERSION = $(shell tag=$$(git describe --tags --match 'apps/$(APP)/v*' --dirty 2>/dev/null || true); if test -n "$$tag"; then basename "$$tag"; else echo local; fi)
@@ -112,7 +112,7 @@ COSIGN_OIDC_ISSUER := 'https://token.actions.githubusercontent.com'
 # Seconds to wait between attempts when Cosign exits with code 10 (no signatures found).
 COSIGN_VERIFY_RETRY_DELAYS ?=
 
-.PHONY: all list-apps app-list import new-app delete-app migrate-internal-package app-check common-generate app-generate swagger-generate generate generate-all app-templates-check templates-check vet test build release release-all delete-release re-release verify verify-checksums verify-docker verify-docker-all-registries run up down docker-vet docker-test docker-build distroless-build distroless-run install local local-all local-update-deps local-vet local-vendor local-test local-cover local-build local-wasm-build wasm-build-all local-run local-kill local-iterate release-test local-install docker-login go-tools-install binary-tools-install binary-tools-update release-tools-install docker-refresh-tools-install ci-release ci-docker-refresh system-tools-install pre-commit-tools-install pre-commit-install pre-commit-update pre-commit-run pre-commit pre-reqs licenses licenses-all update-golang-version upload-secrets-to-gh upload-secrets-envfile-to-1pass docs diagrams mutation-test test-changed watch-test profile-cpu profile-mem profile-all benchmark demo clean clean-all help
+.PHONY: all list-apps app-list import new-app delete-app migrate-internal-package app-check common-generate app-generate swagger-generate generate generate-all app-templates-check templates-check vet test build release release-all delete-release re-release verify verify-checksums verify-docker verify-docker-all-registries run up down docker-vet docker-test docker-build distroless-build distroless-run install local local-all local-update-deps local-vet local-vendor local-test local-cover local-build local-wasm-build wasm-build-all local-run local-kill local-iterate release-test reproducibility-test local-install docker-login go-tools-install binary-tools-install binary-tools-update release-tools-install docker-refresh-tools-install ci-release ci-docker-refresh system-tools-install pre-commit-tools-install pre-commit-install pre-commit-update pre-commit-run pre-commit pre-reqs licenses licenses-all update-golang-version upload-secrets-to-gh upload-secrets-envfile-to-1pass docs diagrams mutation-test test-changed watch-test profile-cpu profile-mem profile-all benchmark demo clean clean-all help
 .PHONY: common-generate-no-prereqs app-generate-no-prereqs swagger-generate-no-prereqs generate-no-prereqs generate-all-no-prereqs app-templates-check-no-generate docker-vet-no-generate docker-test-no-generate docker-build-no-generate release-test-no-generate local-no-prereqs local-vet-no-prereqs ci-docker-refresh-no-prereqs pre-commit-install-no-prereqs pre-commit-run-no-generate licenses-no-prereqs licenses-all-no-prereqs
 .PHONY: $(GO_TOOL_INSTALL_TARGETS) $(BINARY_TOOL_INSTALL_TARGETS)
 .PHONY: pre-commit-update-pins pre-commit-update-install pre-commit-update-validate pre-commit-hooks-no-generate govulncheck go-tools-test package-publish-test
@@ -368,6 +368,7 @@ docker-build-no-generate: app-check
 		--build-arg VERSION=$(VERSION) \
 		--build-arg COMMIT=$(COMMIT) \
 		--build-arg BRANCH=$(BRANCH) \
+		--build-arg SOURCE_DATE_EPOCH=$(shell git log -1 --format=%ct) \
 		--build-arg BUILT_AT=$(NOW) \
 		--build-arg BUILDER=$(BUILDER) \
 		-t $(IMAGE_AUTHOR)/$(IMAGE_NAME):$(IMAGE_TAG) .
@@ -392,6 +393,7 @@ distroless-build: app-check generate ## Build APP Docker image using distroless 
 		--build-arg VERSION=$(VERSION) \
 		--build-arg COMMIT=$(COMMIT) \
 		--build-arg BRANCH=$(BRANCH) \
+		--build-arg SOURCE_DATE_EPOCH=$(shell git log -1 --format=%ct) \
 		--build-arg BUILT_AT=$(NOW) \
 		--build-arg BUILDER=$(BUILDER) \
 		-t $(IMAGE_AUTHOR)/$(IMAGE_NAME):$(IMAGE_TAG)-distroless .
@@ -455,12 +457,12 @@ local-cover: app-check ## View APP coverage report in web browser
 	go tool cover -html=$(APP_DIR)/c.out
 
 local-build: app-check local-wasm-build ## Build APP using locally installed golang toolchain
-	CGO_ENABLED=$(APP_CGO_ENABLED) go build -o $(CURDIR)/out/$(APP_BINARY) -ldflags="$(LDFLAGS)" ./$(APP_MAIN_PATH)
+	CGO_ENABLED=$(APP_CGO_ENABLED) go build -trimpath -o $(CURDIR)/out/$(APP_BINARY) -ldflags="$(LDFLAGS)" ./$(APP_MAIN_PATH)
 
 local-wasm-build: app-check ## Build APP's go-app WebAssembly client when wasmMainPath is configured
 	@if test -n "$(APP_WASM_MAIN_PATH)"; then \
 		mkdir -p "$(dir $(APP_WASM_OUTPUT))"; \
-		GOOS=js GOARCH=wasm CGO_ENABLED=0 go build -mod=mod -o "$(APP_WASM_OUTPUT)" ./$(APP_WASM_MAIN_PATH); \
+		GOOS=js GOARCH=wasm CGO_ENABLED=0 go build -trimpath -mod=mod -o "$(APP_WASM_OUTPUT)" ./$(APP_WASM_MAIN_PATH); \
 	fi
 
 wasm-build-all: ## Build WebAssembly clients required by apps before repository-wide checks
@@ -498,6 +500,18 @@ demo: app-check local-build ## Run APP demo script (apps/APP/demo.sh) against th
 		echo "No demo script for $(APP) (expected $(APP_DEMO))."; \
 		echo "Add an executable bash script there to enable 'make APP=$(APP) demo'."; \
 	fi
+
+reproducibility-test: app-generate goreleaser-install ## Compare two clean snapshots of APP
+	@set -eu; \
+	tmpdir=$$(mktemp -d); \
+	trap 'rm -rf "$$tmpdir"' EXIT; \
+	for run in 1 2; do \
+		GORELEASER_CURRENT_TAG=$(APP_VERSION_TAG) goreleaser release --snapshot --clean \
+			--skip=docker,sign,sbom,publish --config $(APP_DIR)/.goreleaser.yml; \
+		cp dist/$(APP)/checksums.txt "$$tmpdir/$$run"; \
+	done; \
+	test -s "$$tmpdir/1"; \
+	diff -u "$$tmpdir/1" "$$tmpdir/2"
 
 release-test: app-generate goreleaser-install ## Check GoReleaser config and build APP snapshot
 	$(MAKE) release-test-no-generate APP=$(APP)

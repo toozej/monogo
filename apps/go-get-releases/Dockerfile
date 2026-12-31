@@ -33,7 +33,7 @@ ARG BUILT_AT=unknown
 ARG BUILDER=unknown
 
 RUN LDFLAGS="-s -w -X github.com/toozej/monogo/pkg/version.Version=${VERSION} -X github.com/toozej/monogo/pkg/version.Commit=${COMMIT} -X github.com/toozej/monogo/pkg/version.Branch=${BRANCH} -X github.com/toozej/monogo/pkg/version.BuiltAt=${BUILT_AT} -X github.com/toozej/monogo/pkg/version.Builder=${BUILDER}" && \
-    CGO_ENABLED=0 go build -o /out/go-get-releases -ldflags="${LDFLAGS}" ./apps/go-get-releases
+    CGO_ENABLED=0 go build -trimpath -o /out/go-get-releases -ldflags="${LDFLAGS}" ./apps/go-get-releases
 RUN mkdir -p /container-root/releases && \
     chown -R 65532:65532 /container-root
 
