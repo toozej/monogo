@@ -216,12 +216,15 @@ jobs:
         env:
           SNYK_TOKEN: ${{ secrets.SNYK_TOKEN }}
         with:
-          args: --all-projects --fail-fast --sarif-file-output=snyk.sarif
+          args: --all-projects --fail-fast --sarif-file-output=snyk.sarif --json-file-output=snyk.json
       - name: Upload result to GitHub Code Scanning
         if: env.SNYK_ENABLED == 'true'
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: snyk.sarif
+      - name: Verify and report Snyk coverage for every app
+        if: env.SNYK_ENABLED == 'true'
+        run: python3 scripts/check-snyk-coverage.py >> "$GITHUB_STEP_SUMMARY"
 
   workflow-keepalive:
     if: github.event_name == 'schedule'
