@@ -31,14 +31,10 @@ before:
   hooks:
     - go mod tidy
 [[- if index $app "wasmMainPath" ]]
-    - env GOOS=js GOARCH=wasm CGO_ENABLED=0 go build -o [[$app.path]]/internal/server/web/app.wasm ./[[$app.wasmMainPath]]
+    - env GOOS=js GOARCH=wasm CGO_ENABLED=0 go build -trimpath -o [[$app.path]]/internal/server/web/app.wasm ./[[$app.wasmMainPath]]
 [[- end ]]
     - ./scripts/completions.sh [[$app.name]]
     - ./scripts/manpages.sh [[$app.name]]
-    # Must run last: pins the mtimes of the files bundled into the archive to
-    # the commit timestamp so the tarball (and thus the Homebrew cask checksum)
-    # is byte-for-byte reproducible across independent builds.
-    - ./scripts/normalize-archive-mtimes.sh [[$app.name]]
 
 snapshot:
   version_template: '{{ incpatch .Version }}-next'
@@ -87,9 +83,8 @@ builds:
 [[ if ne $cgo "1" -]]
 universal_binaries:
   - replace: false
-    # Pin the merged universal binary's mtime to the commit timestamp (as
-    # builds.mod_timestamp does for the per-arch binaries) so the Darwin_all
-    # archive is reproducible too.
+    hooks:
+      post: python3 scripts/order-universal.py "{{ .Path }}"
     mod_timestamp: '{{ .CommitTimestamp }}'
 
 [[ end -]]
@@ -154,13 +149,15 @@ dockers_v2:
       - '{{ if ne (envOrDefault "GORELEASER_DOCKER_REFRESH" "false") "true" }}{{ envOrDefault "MONOGO_APP_VERSION" .Version }}{{ end }}'
       - "latest"
     dockerfile: [[$app.path]]/Dockerfile.goreleaser
+    build_args:
+      SOURCE_DATE_EPOCH: '{{ .CommitTimestamp }}'
     labels:
       "io.artifacthub.package.readme-url": "https://github.com/toozej/monogo/raw/main/README.md"
       "io.artifacthub.package.maintainers": "[{\"name\":\"toozej\"}]"
       "io.artifacthub.package.license": "GPLv3"
       "org.opencontainers.image.description": >-
         [[$app.description]]
-      "org.opencontainers.image.created": "{{.Date}}"
+      "org.opencontainers.image.created": "{{.CommitDate}}"
       "org.opencontainers.image.name": "{{.ProjectName}}"
       "org.opencontainers.image.revision": "{{.FullCommit}}"
       "org.opencontainers.image.version": '{{ envOrDefault "MONOGO_APP_VERSION" .Version }}'
@@ -172,7 +169,7 @@ dockers_v2:
       "org.opencontainers.image.vendor": "James Tooze"
     annotations:
       "index,manifest:org.opencontainers.image.authors": "James Tooze https://github.com/toozej/"
-      "index,manifest:org.opencontainers.image.created": "{{.Date}}"
+      "index,manifest:org.opencontainers.image.created": "{{.CommitDate}}"
       "index,manifest:org.opencontainers.image.description": >-
         [[$app.description]]
       "index,manifest:org.opencontainers.image.documentation": "https://github.com/toozej/monogo/raw/main/README.md"
@@ -211,13 +208,15 @@ dockers_v2:
       - '{{ if ne (envOrDefault "GORELEASER_DOCKER_REFRESH" "false") "true" }}{{ envOrDefault "MONOGO_APP_VERSION" .Version }}-distroless{{ end }}'
       - "distroless"
     dockerfile: [[$app.path]]/Dockerfile.goreleaser.distroless
+    build_args:
+      SOURCE_DATE_EPOCH: '{{ .CommitTimestamp }}'
     labels:
       "io.artifacthub.package.readme-url": "https://github.com/toozej/monogo/raw/main/README.md"
       "io.artifacthub.package.maintainers": "[{\"name\":\"toozej\"}]"
       "io.artifacthub.package.license": "GPLv3"
       "org.opencontainers.image.description": >-
         [[$app.description]]
-      "org.opencontainers.image.created": "{{.Date}}"
+      "org.opencontainers.image.created": "{{.CommitDate}}"
       "org.opencontainers.image.name": "{{.ProjectName}}"
       "org.opencontainers.image.revision": "{{.FullCommit}}"
       "org.opencontainers.image.version": '{{ envOrDefault "MONOGO_APP_VERSION" .Version }}'
@@ -229,7 +228,7 @@ dockers_v2:
       "org.opencontainers.image.vendor": "James Tooze"
     annotations:
       "index,manifest:org.opencontainers.image.authors": "James Tooze https://github.com/toozej/"
-      "index,manifest:org.opencontainers.image.created": "{{.Date}}"
+      "index,manifest:org.opencontainers.image.created": "{{.CommitDate}}"
       "index,manifest:org.opencontainers.image.description": >-
         [[$app.description]]
       "index,manifest:org.opencontainers.image.documentation": "https://github.com/toozej/monogo/raw/main/README.md"
@@ -250,21 +249,35 @@ archives:
       {{- if eq .Arch "amd64" }}x86_64
       {{- else if eq .Arch "386" }}i386
       {{- else }}{{ .Arch }}{{ end }}
+    builds_info:
+      owner: root
+      group: root
     format_overrides:
       - goos: windows
         formats: ['zip']
     files:
       - src: [[$app.path]]/README.md
         dst: README.md
-      - LICENSE
-      - completions/[[$app.binary]].bash
-      - completions/[[$app.binary]].fish
-      - completions/[[$app.binary]].zsh
-      - manpages/[[$app.binary]].1.gz
+        info: &archive_info
+          owner: root
+          group: root
+          mode: 0644
+          mtime: '{{ .CommitDate }}'
+      - src: LICENSE
+        info: *archive_info
+      - src: completions/[[$app.binary]].bash
+        info: *archive_info
+      - src: completions/[[$app.binary]].fish
+        info: *archive_info
+      - src: completions/[[$app.binary]].zsh
+        info: *archive_info
+      - src: manpages/[[$app.binary]].1.gz
+        info: *archive_info
 
 nfpms:
   - file_name_template: '{{ .ConventionalFileName }}'
     id: packages
+    mtime: '{{ .CommitDate }}'
     homepage: https://github.com/toozej/monogo
     description: |-
       [[$app.description]]
@@ -278,22 +291,27 @@ nfpms:
         dst: /usr/share/bash-completion/completions/[[$app.binary]]
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
       - src: ./completions/[[$app.binary]].fish
         dst: /usr/share/fish/completions/[[$app.binary]].fish
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
       - src: ./completions/[[$app.binary]].zsh
         dst: /usr/share/zsh/vendor-completions/_[[$app.binary]]
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
       - src: ./manpages/[[$app.binary]].1.gz
         dst: /usr/share/man/man1/[[$app.binary]].1.gz
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
       - src: ./LICENSE
         dst: /usr/share/doc/[[$app.binary]]/copyright
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
     formats:
       - apk
       - deb

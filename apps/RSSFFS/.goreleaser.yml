@@ -20,10 +20,6 @@ before:
     - go mod tidy
     - ./scripts/completions.sh RSSFFS
     - ./scripts/manpages.sh RSSFFS
-    # Must run last: pins the mtimes of the files bundled into the archive to
-    # the commit timestamp so the tarball (and thus the Homebrew cask checksum)
-    # is byte-for-byte reproducible across independent builds.
-    - ./scripts/normalize-archive-mtimes.sh RSSFFS
 
 snapshot:
   version_template: '{{ incpatch .Version }}-next'
@@ -62,9 +58,8 @@ builds:
 
 universal_binaries:
   - replace: false
-    # Pin the merged universal binary's mtime to the commit timestamp (as
-    # builds.mod_timestamp does for the per-arch binaries) so the Darwin_all
-    # archive is reproducible too.
+    hooks:
+      post: python3 scripts/order-universal.py "{{ .Path }}"
     mod_timestamp: '{{ .CommitTimestamp }}'
 
 checksum:
@@ -120,13 +115,15 @@ dockers_v2:
       - '{{ if ne (envOrDefault "GORELEASER_DOCKER_REFRESH" "false") "true" }}{{ envOrDefault "MONOGO_APP_VERSION" .Version }}-distroless{{ end }}'
       - "distroless"
     dockerfile: apps/RSSFFS/Dockerfile.goreleaser.distroless
+    build_args:
+      SOURCE_DATE_EPOCH: '{{ .CommitTimestamp }}'
     labels:
       "io.artifacthub.package.readme-url": "https://github.com/toozej/monogo/raw/main/README.md"
       "io.artifacthub.package.maintainers": "[{\"name\":\"toozej\"}]"
       "io.artifacthub.package.license": "GPLv3"
       "org.opencontainers.image.description": >-
         RSS Feed Finder [and] Subscriber
-      "org.opencontainers.image.created": "{{.Date}}"
+      "org.opencontainers.image.created": "{{.CommitDate}}"
       "org.opencontainers.image.name": "{{.ProjectName}}"
       "org.opencontainers.image.revision": "{{.FullCommit}}"
       "org.opencontainers.image.version": '{{ envOrDefault "MONOGO_APP_VERSION" .Version }}'
@@ -138,7 +135,7 @@ dockers_v2:
       "org.opencontainers.image.vendor": "James Tooze"
     annotations:
       "index,manifest:org.opencontainers.image.authors": "James Tooze https://github.com/toozej/"
-      "index,manifest:org.opencontainers.image.created": "{{.Date}}"
+      "index,manifest:org.opencontainers.image.created": "{{.CommitDate}}"
       "index,manifest:org.opencontainers.image.description": >-
         RSS Feed Finder [and] Subscriber
       "index,manifest:org.opencontainers.image.documentation": "https://github.com/toozej/monogo/raw/main/README.md"
@@ -159,21 +156,35 @@ archives:
       {{- if eq .Arch "amd64" }}x86_64
       {{- else if eq .Arch "386" }}i386
       {{- else }}{{ .Arch }}{{ end }}
+    builds_info:
+      owner: root
+      group: root
     format_overrides:
       - goos: windows
         formats: ['zip']
     files:
       - src: apps/RSSFFS/README.md
         dst: README.md
-      - LICENSE
-      - completions/RSSFFS.bash
-      - completions/RSSFFS.fish
-      - completions/RSSFFS.zsh
-      - manpages/RSSFFS.1.gz
+        info: &archive_info
+          owner: root
+          group: root
+          mode: 0644
+          mtime: '{{ .CommitDate }}'
+      - src: LICENSE
+        info: *archive_info
+      - src: completions/RSSFFS.bash
+        info: *archive_info
+      - src: completions/RSSFFS.fish
+        info: *archive_info
+      - src: completions/RSSFFS.zsh
+        info: *archive_info
+      - src: manpages/RSSFFS.1.gz
+        info: *archive_info
 
 nfpms:
   - file_name_template: '{{ .ConventionalFileName }}'
     id: packages
+    mtime: '{{ .CommitDate }}'
     homepage: https://github.com/toozej/monogo
     description: |-
       RSS Feed Finder [and] Subscriber
@@ -187,22 +198,27 @@ nfpms:
         dst: /usr/share/bash-completion/completions/RSSFFS
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
       - src: ./completions/RSSFFS.fish
         dst: /usr/share/fish/completions/RSSFFS.fish
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
       - src: ./completions/RSSFFS.zsh
         dst: /usr/share/zsh/vendor-completions/_RSSFFS
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
       - src: ./manpages/RSSFFS.1.gz
         dst: /usr/share/man/man1/RSSFFS.1.gz
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
       - src: ./LICENSE
         dst: /usr/share/doc/RSSFFS/copyright
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
     formats:
       - apk
       - deb

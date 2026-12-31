@@ -20,10 +20,6 @@ before:
     - go mod tidy
     - ./scripts/completions.sh lego-stego
     - ./scripts/manpages.sh lego-stego
-    # Must run last: pins the mtimes of the files bundled into the archive to
-    # the commit timestamp so the tarball (and thus the Homebrew cask checksum)
-    # is byte-for-byte reproducible across independent builds.
-    - ./scripts/normalize-archive-mtimes.sh lego-stego
 
 snapshot:
   version_template: '{{ incpatch .Version }}-next'
@@ -62,9 +58,8 @@ builds:
 
 universal_binaries:
   - replace: false
-    # Pin the merged universal binary's mtime to the commit timestamp (as
-    # builds.mod_timestamp does for the per-arch binaries) so the Darwin_all
-    # archive is reproducible too.
+    hooks:
+      post: python3 scripts/order-universal.py "{{ .Path }}"
     mod_timestamp: '{{ .CommitTimestamp }}'
 
 checksum:
@@ -117,13 +112,15 @@ dockers_v2:
       - '{{ if ne (envOrDefault "GORELEASER_DOCKER_REFRESH" "false") "true" }}{{ envOrDefault "MONOGO_APP_VERSION" .Version }}{{ end }}'
       - "latest"
     dockerfile: apps/lego-stego/Dockerfile.goreleaser
+    build_args:
+      SOURCE_DATE_EPOCH: '{{ .CommitTimestamp }}'
     labels:
       "io.artifacthub.package.readme-url": "https://github.com/toozej/monogo/raw/main/README.md"
       "io.artifacthub.package.maintainers": "[{\"name\":\"toozej\"}]"
       "io.artifacthub.package.license": "GPLv3"
       "org.opencontainers.image.description": >-
         Go-based CLI tool for Steganography
-      "org.opencontainers.image.created": "{{.Date}}"
+      "org.opencontainers.image.created": "{{.CommitDate}}"
       "org.opencontainers.image.name": "{{.ProjectName}}"
       "org.opencontainers.image.revision": "{{.FullCommit}}"
       "org.opencontainers.image.version": '{{ envOrDefault "MONOGO_APP_VERSION" .Version }}'
@@ -135,7 +132,7 @@ dockers_v2:
       "org.opencontainers.image.vendor": "James Tooze"
     annotations:
       "index,manifest:org.opencontainers.image.authors": "James Tooze https://github.com/toozej/"
-      "index,manifest:org.opencontainers.image.created": "{{.Date}}"
+      "index,manifest:org.opencontainers.image.created": "{{.CommitDate}}"
       "index,manifest:org.opencontainers.image.description": >-
         Go-based CLI tool for Steganography
       "index,manifest:org.opencontainers.image.documentation": "https://github.com/toozej/monogo/raw/main/README.md"
@@ -158,13 +155,15 @@ dockers_v2:
       - '{{ if ne (envOrDefault "GORELEASER_DOCKER_REFRESH" "false") "true" }}{{ envOrDefault "MONOGO_APP_VERSION" .Version }}-distroless{{ end }}'
       - "distroless"
     dockerfile: apps/lego-stego/Dockerfile.goreleaser.distroless
+    build_args:
+      SOURCE_DATE_EPOCH: '{{ .CommitTimestamp }}'
     labels:
       "io.artifacthub.package.readme-url": "https://github.com/toozej/monogo/raw/main/README.md"
       "io.artifacthub.package.maintainers": "[{\"name\":\"toozej\"}]"
       "io.artifacthub.package.license": "GPLv3"
       "org.opencontainers.image.description": >-
         Go-based CLI tool for Steganography
-      "org.opencontainers.image.created": "{{.Date}}"
+      "org.opencontainers.image.created": "{{.CommitDate}}"
       "org.opencontainers.image.name": "{{.ProjectName}}"
       "org.opencontainers.image.revision": "{{.FullCommit}}"
       "org.opencontainers.image.version": '{{ envOrDefault "MONOGO_APP_VERSION" .Version }}'
@@ -176,7 +175,7 @@ dockers_v2:
       "org.opencontainers.image.vendor": "James Tooze"
     annotations:
       "index,manifest:org.opencontainers.image.authors": "James Tooze https://github.com/toozej/"
-      "index,manifest:org.opencontainers.image.created": "{{.Date}}"
+      "index,manifest:org.opencontainers.image.created": "{{.CommitDate}}"
       "index,manifest:org.opencontainers.image.description": >-
         Go-based CLI tool for Steganography
       "index,manifest:org.opencontainers.image.documentation": "https://github.com/toozej/monogo/raw/main/README.md"
@@ -197,21 +196,35 @@ archives:
       {{- if eq .Arch "amd64" }}x86_64
       {{- else if eq .Arch "386" }}i386
       {{- else }}{{ .Arch }}{{ end }}
+    builds_info:
+      owner: root
+      group: root
     format_overrides:
       - goos: windows
         formats: ['zip']
     files:
       - src: apps/lego-stego/README.md
         dst: README.md
-      - LICENSE
-      - completions/lego-stego.bash
-      - completions/lego-stego.fish
-      - completions/lego-stego.zsh
-      - manpages/lego-stego.1.gz
+        info: &archive_info
+          owner: root
+          group: root
+          mode: 0644
+          mtime: '{{ .CommitDate }}'
+      - src: LICENSE
+        info: *archive_info
+      - src: completions/lego-stego.bash
+        info: *archive_info
+      - src: completions/lego-stego.fish
+        info: *archive_info
+      - src: completions/lego-stego.zsh
+        info: *archive_info
+      - src: manpages/lego-stego.1.gz
+        info: *archive_info
 
 nfpms:
   - file_name_template: '{{ .ConventionalFileName }}'
     id: packages
+    mtime: '{{ .CommitDate }}'
     homepage: https://github.com/toozej/monogo
     description: |-
       Go-based CLI tool for Steganography
@@ -225,22 +238,27 @@ nfpms:
         dst: /usr/share/bash-completion/completions/lego-stego
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
       - src: ./completions/lego-stego.fish
         dst: /usr/share/fish/completions/lego-stego.fish
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
       - src: ./completions/lego-stego.zsh
         dst: /usr/share/zsh/vendor-completions/_lego-stego
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
       - src: ./manpages/lego-stego.1.gz
         dst: /usr/share/man/man1/lego-stego.1.gz
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
       - src: ./LICENSE
         dst: /usr/share/doc/lego-stego/copyright
         file_info:
           mode: 0644
+          mtime: '{{ .CommitDate }}'
     formats:
       - apk
       - deb

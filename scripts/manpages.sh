@@ -17,4 +17,8 @@ mkdir -p "${ROOT}/manpages"
 # gzip header. Without it, gzip stamps the current wall-clock time into every
 # .1.gz, so the manpage bundled inside the release archive differs byte-for-byte
 # on each run, breaking reproducible archives (and Homebrew cask checksums).
-go run "./apps/${APP}" man | gzip -n -c -9 >"${ROOT}/manpages/${BINARY}.1.gz"
+# Mango uses the current date in the .TH header.
+day="$(git -C "${ROOT}" log -1 --format=%cs)"
+go run "./apps/${APP}" man |
+	sed -E "1s/[0-9]{4}-[0-9]{2}-[0-9]{2}/${day}/" |
+	gzip -n -c -9 >"${ROOT}/manpages/${BINARY}.1.gz"

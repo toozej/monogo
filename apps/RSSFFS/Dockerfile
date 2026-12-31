@@ -33,7 +33,7 @@ ARG BUILT_AT=unknown
 ARG BUILDER=unknown
 
 RUN LDFLAGS="-s -w -X github.com/toozej/monogo/pkg/version.Version=${VERSION} -X github.com/toozej/monogo/pkg/version.Commit=${COMMIT} -X github.com/toozej/monogo/pkg/version.Branch=${BRANCH} -X github.com/toozej/monogo/pkg/version.BuiltAt=${BUILT_AT} -X github.com/toozej/monogo/pkg/version.Builder=${BUILDER}" && \
-    CGO_ENABLED=0 go build -o /out/RSSFFS -ldflags="${LDFLAGS}" ./apps/RSSFFS
+    CGO_ENABLED=0 go build -trimpath -o /out/RSSFFS -ldflags="${LDFLAGS}" ./apps/RSSFFS
 
 # runtime image
 FROM gcr.io/distroless/static-debian13:nonroot

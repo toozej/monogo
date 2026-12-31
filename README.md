@@ -376,14 +376,27 @@ It creates the real GitHub release at `apps/<app>/vX.Y.Z` with `gh`.
 
 #### Reproducible builds and the Homebrew cask
 
-Each app's archives are byte-for-byte identical across independent builds for each architecture.
-The build uses `-trimpath` and sets `mod_timestamp` to the commit timestamp.
-The `scripts/normalize-archive-mtimes.sh` script sets the mtimes of all files in an archive to that timestamp.
-This GoReleaser `before` hook covers README files, LICENSE files, completions, and manpages.
-The build uses `gzip -n` for manpages.
+Use the same commit, branch, version, toolchain, and build options for each build.
+Run `make reproducibility-test APP=golang-starter` to compare two clean snapshots.
+The test compares archive and Linux package checksums.
+It compares the SPDX software bills of materials (SBOMs) for each archive.
+It ignores only the generation time and the UUID in the document namespace.
+It preserves the original reports in the second snapshot.
 
-The `Darwin_all` universal binary is the only exception because GoReleaser merges the two architectures in nondeterministic order.
-This difference is cosmetic because each release comes from a single build.
+CI runs `make reproducibility-test APP=golang-starter CHECK_IMAGES=true`.
+This option requires jq and a Docker Buildx builder with the OCI exporter.
+Each run uses a fresh build context for each runtime Dockerfile and disables the build cache.
+The test compares Linux AMD64 and ARM64 manifest digests and image SBOMs when the app provides those binaries.
+It resolves base tags once per comparison and prints the digests in the log.
+The weekly refresh can still use newer base images.
+External package repositories can change between builds.
+The test skips publication, signatures, and attestations.
+
+GoReleaser uses the commit timestamp for binaries, archive files, and packages.
+The build uses `-trimpath` and sets the date in the manpage to the commit date.
+The build uses `gzip -n` to omit the compression time.
+Python 3 runs `scripts/order-universal.py` before GoReleaser archives the macOS binary.
+The script sorts the architectures by CPU type and preserves the executable code for each architecture.
 
 The **same** GoReleaser build renders the Homebrew cask and produces the archives.
 The `skip_upload: "true"` option stops the build job from a push to the tap.
